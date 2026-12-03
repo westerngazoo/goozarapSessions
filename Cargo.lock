@@ -801,6 +801,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "gooz-spectral"
+version = "0.1.0"
+dependencies = [
+ "gooz-ratio",
+ "gooz-session",
+ "hound",
+ "rustfft",
+]
+
+[[package]]
 name = "gooz-studio"
 version = "0.1.0"
 dependencies = [

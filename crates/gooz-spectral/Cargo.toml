@@ -1,0 +1,17 @@
+[package]
+name = "gooz-spectral"
+description = "Pure Fourier synthesis: partial banks, binaural beats, spectral textures"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+gooz-ratio.workspace = true
+
+[dev-dependencies]
+# Tests measure spectra; the CLI example writes WAV files. Neither edge is a
+# normal dependency, so gooz-spectral stays pure (INV-6).
+rustfft = "6"
+hound.workspace = true
+gooz-session.workspace = true

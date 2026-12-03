@@ -5,6 +5,7 @@ members = [
     "crates/gooz-dsp",
     "crates/gooz-audio",
     "crates/gooz-synth",
+    "crates/gooz-spectral",
     "crates/gooz-session",
     "crates/gooz-model",
     "crates/gooz-lyrics",
@@ -25,6 +26,7 @@ gooz-ratio = { path = "crates/gooz-ratio" }
 gooz-dsp = { path = "crates/gooz-dsp" }
 gooz-audio = { path = "crates/gooz-audio" }
 gooz-synth = { path = "crates/gooz-synth" }
+gooz-spectral = { path = "crates/gooz-spectral" }
 gooz-session = { path = "crates/gooz-session" }
 gooz-model = { path = "crates/gooz-model" }
 gooz-lyrics = { path = "crates/gooz-lyrics" }

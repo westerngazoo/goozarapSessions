@@ -2,9 +2,9 @@
 
 > **Last updated**: 2026-12-03
 > **On `main`**: R-0042 "sing over a style" (#77) is the latest merge.
-> **Next action**: Gustavo reviews and merges the methodology PR
-> (`docs/wari-style-methodology`), then we **discuss R-0044 — binaural
-> beats** (requirement + spec only, no code).
+> **Next action**: Gustavo reviews and merges, in order, #81
+> (methodology + ADRs), #82 (R-0044 requirement + spec) and the R-0044
+> implementation PR. Then SPEC/requirement for R-0045 (space sounds).
 
 ## Where the project is
 
@@ -31,9 +31,9 @@ Branch `R-0043-studio-view` has a requirement draft only (no PR); parked.
 
 ## Next up — M9 Fourier sound lab
 
-1. **R-0044 Binaural beats** — left `f`, right `f + Δ`; carrier and Δ
-   sliders, ramps, fade in/out, headphones notice; render to stereo WAV.
-   First user of the new `gooz-spectral` crate.
+1. **R-0044 Binaural beats** — implemented (`gooz-spectral::Binaural`,
+   `gooz_session::write_stereo_wav`, CLI example), listened to and
+   approved by the owner on 2026-12-03; in review.
 2. **R-0045 Space soundscapes** — Shepard–Risset "warp", filtered-noise
    engine rumble with slow spectral sweeps, FM/AM sideband textures.
 3. **R-0046 Spectrum view** — show the partials of what is playing, so

@@ -40,7 +40,7 @@ crates/gooz-session   project format, stems, arrangement, export
 crates/gooz-model     local ML: per-song influence models (candle)
 crates/gooz-lyrics    rhyme + flow engine (G2P, multi-syllabic, semantic rank)
 crates/gooz-synth     instruments: Karplus-Strong guitar, FM, drums, FX
-crates/gooz-spectral  Fourier synthesis: partial banks, binaural, space (planned)
+crates/gooz-spectral  Fourier synthesis: binaural beats (R-0044), space sounds next
 crates/gooz-audio     real-time engine: cpal I/O, lock-free graph, ratio clock
 crates/gooz-dsp       custom DSP: FFT, pitch (YIN), onsets, filters, distortion
 crates/gooz-ratio     pure math core: frequency & beat ratios, Euclidean rhythms
