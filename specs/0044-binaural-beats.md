@@ -1,6 +1,6 @@
 # SPEC-0044 — Binaural beats
 
-- **Status:** Draft — owner decisions in (§7); awaiting cross-review
+- **Status:** Accepted — owner-reviewed 2026-12-03
 - **Realizes:** R-0044
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-03
@@ -275,3 +275,4 @@ crate. Measured accuracy for a pure tone is well under 0.01 Hz.
 
 - 2026-12-03 — created; two open questions for the owner, then cross-review.
 - 2026-12-03 — owner settled both questions (24-bit, CLI as example).
+- 2026-12-03 — accepted after owner review (no cross-review agent; owner reviewed directly).
