@@ -5,7 +5,7 @@
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-03
 - **Depends on:** R-0001 (`Ratio::to_hz`, for a carrier given as a ratio)
-- **Realized by:** SPEC-0044 (to be written)
+- **Realized by:** SPEC-0044 (Draft, awaiting cross-review)
 - **Verified by:** acceptance tests derived from the ACs below, plus a listening run
 
 ## 1. Statement
