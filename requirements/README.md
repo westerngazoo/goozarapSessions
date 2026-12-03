@@ -5,19 +5,19 @@ from the problem perspective, independent of implementation. Requirements are
 the WHAT; [`specs/`](../specs/) are the HOW.
 
 Every requirement is decided **together** (owner + Claude) before a spec is
-written, and every requirement is owned by a `qa` agent run that verifies it.
+written, and every requirement is verified by tests derived from its acceptance criteria.
 
 ## Process
 
 1. **Discuss.** Owner and Claude agree the capability and its acceptance
-   criteria. See [`CLAUDE.md`](../CLAUDE.md) §4.
+   criteria. See [`CLAUDE.md`](../CLAUDE.md), "The requirement loop".
 2. **Record.** Create a file from [`TEMPLATE.md`](TEMPLATE.md), numbered
    `R-NNNN` (next free 4-digit id): `NNNN-short-name.md`.
 3. **Accept.** When acceptance criteria are unambiguous, status → `Accepted`.
    Only then may a spec realize it.
 4. **Realize.** One or more `SPEC-NNNN` in `specs/` implement the requirement.
-5. **Verify.** The `qa` agent, scoped to this `R-NNNN`, confirms every
-   acceptance criterion. Status → `Met`.
+5. **Verify.** Sign-off confirms every acceptance criterion is met by a
+   passing test. Status → `Met`.
 
 ## Status values
 

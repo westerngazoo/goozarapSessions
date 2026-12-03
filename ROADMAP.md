@@ -1,13 +1,14 @@
 # Roadmap
 
-The single source of truth for what is being built and in what order — for the
-project named in `project-specifics.md`. Milestones group requirements; each
-requirement is realized by one or more specs. Nothing moves without passing the
-requirement loop in [`CLAUDE.md`](CLAUDE.md) §4.
+The single source of truth for what is being built and in what order.
+Milestones group requirements; each requirement is realized by one or more
+specs. Nothing moves without passing the requirement loop in
+[`CLAUDE.md`](CLAUDE.md) ("The requirement loop"). Where things stand right now:
+[`docs/STATE-OF-PLAY.md`](docs/STATE-OF-PLAY.md).
 
 ## Status legend
 
-`Backlog` → `Discussing` → `Spec'd` → `In progress` → `In review` → `Done`
+`Backlog` → `Discussing` → `Spec'd` → `In progress` → `In review` → `Done` · (or `Paused`)
 
 ## Milestones
 
@@ -58,7 +59,10 @@ A song is a real, savable, exportable thing.
 | R-0012 | Mixdown & export: WAV master + per-stem export | SPEC-0012 | Done |
 | R-0013 | Studio shell v0: Tauri app wrapping M1–M3 (record button, sliders, timeline) | SPEC-0013 | Done |
 
-### M4 — Influence models  ·  *underway*
+### M4 — Influence models  ·  *paused (ADR-001)*
+
+> Paused 2026-12-03 by [ADR-001](docs/adr/ADR-001-fourier-direction.md). R-0014–R-0016
+> are merged and stay; the rest waits.
 
 The per-song creative brain, trained locally.
 
@@ -70,7 +74,7 @@ The per-song creative brain, trained locally.
 | R-0017 | Timbre transfer: render a hummed take through a trained timbre model | SPEC-0017 | Backlog |
 | R-0018 | Model-biased beat builder: influence model conditions template & sound choices | SPEC-0018 | Backlog |
 
-### M5 — Rap copilot
+### M5 — Rap copilot  ·  *paused (ADR-001)*
 
 Freestyle support: beat, ears, and a rhyme brain.
 
@@ -83,7 +87,7 @@ Freestyle support: beat, ears, and a rhyme brain.
 | R-0023 | Song templating: structure coach (bar counts, hook cues, ending-word targets) | SPEC-0023 | Backlog |
 | R-0024 | Lyric writing assist: influence-model LoRA continuation/suggestions | SPEC-0024 | Backlog |
 
-### M6 — Advanced Mode
+### M6 — Advanced Mode  ·  *paused (ADR-001)*
 
 > Musician-facing depth: explicit note/MIDI editing, mixer depth, model knobs,
 > tolerance controls on quantization. Requirements to be drafted once M2's
@@ -125,10 +129,25 @@ genre grooves), R-0017 (timbre transfer, for voice), R-0013 (shell, for the UI).
 | R-0039 | Sampler: any recorded sound becomes an instrument across the grid | SPEC-0039 | Done |
 | R-0040 | Play my sound: record a take, hear it across the grid, in the app | SPEC-0040 | Done |
 | R-0041 | Follow me: a take sets the tempo and the key for everything around it | SPEC-0041 | Done |
-| R-0042 | Sing over a style: your take over a styled track, at your tempo, entering on a downbeat | SPEC-0042 | In review |
+| R-0042 | Sing over a style: your take over a styled track, at your tempo, entering on a downbeat | SPEC-0042 | Done |
 
 **Depends on:** R-0001 (`Ratio`, `PitchGrid::from_ratios`), R-0003 (capture),
 R-0005/R-0006 (track + quantize). R-0039 depends on R-0038.
+
+### M9 — Fourier sound lab  ·  *next*
+
+Sounds built and explained as sums of sinusoids
+([ADR-001](docs/adr/ADR-001-fourier-direction.md)). Lives in the new pure crate
+`gooz-spectral`, which depends only on `gooz-ratio`.
+
+| Req | Capability | Spec | Status |
+|-----|------------|------|--------|
+| R-0044 | Binaural beats: left `f`, right `f + Δ`, carrier and Δ sliders with ramps, fades, headphones notice, stereo WAV render | SPEC-0044 | Backlog |
+| R-0045 | Space soundscapes: Shepard–Risset "warp", filtered-noise rumble with slow spectral sweeps, FM/AM sideband textures | SPEC-0045 | Backlog |
+| R-0046 | Spectrum view: the partials of what is playing, shown live in the studio | SPEC-0046 | Backlog |
+
+**Depends on:** R-0001 (ratios, for partials on the grid), R-0012 (WAV export),
+R-0013 (shell, for R-0046).
 
 ## Sequencing rules
 
@@ -136,9 +155,13 @@ R-0005/R-0006 (track + quantize). R-0039 depends on R-0038.
   `Done`.
 - Requirement and spec ids are 4-digit and shared in spirit: `R-0001` is
   realized by `SPEC-0001` unless a requirement needs several specs.
-- This file is updated by the orchestrator whenever a requirement changes state.
+- This file is updated in the same PR that changes a requirement's state.
 
 ## Current focus
+
+**2026-12-03: M9 (Fourier sound lab) is next**, starting with R-0044 binaural
+beats; M4/M5/M6 are paused ([ADR-001](docs/adr/ADR-001-fourier-direction.md)).
+The paragraphs below record the rap-era focus as it stood before the pivot.
 
 **M1, M2, and M3 are complete and merged to `main`.** The Easy Mode loop is end to
 end: hum → riff (R-0005–R-0008), beat builder (R-0009), and a Tauri studio shell

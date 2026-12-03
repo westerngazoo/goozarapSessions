@@ -6,14 +6,14 @@ one or more requirements. Requirements
 
 The project is built spec-first: before any code is written, the feature is
 described here as a numbered spec — design, code outline, non-goals, acceptance
-mapping — and reviewed by the `architect` agent.
+mapping — and cross-reviewed (the reviewer is never the implementer).
 
 ## Process
 
 1. **Draft.** Once the governing requirement is `Accepted`, create a spec from
    [`TEMPLATE.md`](TEMPLATE.md), numbered `SPEC-NNNN`: `NNNN-short-name.md`.
-2. **Design review.** The `architect` agent reviews the design and code outline
-   against the requirement (`CLAUDE.md` §4, step 2).
+2. **Design review.** A cross-reviewer checks the design and code outline
+   against the requirement (`CLAUDE.md`, "The requirement loop", step 2).
 3. **Accept.** When the design is sound and unambiguous, status → `Accepted`.
    Only then does implementation begin.
 4. **Implement.** Code satisfies exactly the accepted spec and cites its id.

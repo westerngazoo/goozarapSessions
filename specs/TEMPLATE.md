@@ -43,7 +43,7 @@ Unresolved points that must be settled before status → `Accepted`.
 
 How the implementation is verified — tests, proofs, or benchmarks. Each
 criterion maps back to an acceptance criterion of the realized requirement, and
-to the qa agent's test for it.
+to the acceptance test for it.
 
 - [ ] ...
 

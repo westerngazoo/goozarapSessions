@@ -2,7 +2,7 @@
 
 - **Status:** Draft
 - **Milestone:** <Mn>
-- **Owner:** <see project-specifics.md>
+- **Owner:** Gustavo Delgadillo
 - **Created:**
 - **Depends on:** <requirement ids, or none>
 - **Realized by:** <spec ids — filled when specs exist>
