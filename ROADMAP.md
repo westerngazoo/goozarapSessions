@@ -149,6 +149,24 @@ Sounds built and explained as sums of sinusoids
 **Depends on:** R-0001 (ratios, for partials on the grid), R-0012 (WAV export),
 R-0013 (shell, for R-0046).
 
+### M10 — Refuge scenes  ·  *proposed*
+
+Audio-visual scenes where you are safe inside and the world outside is chaotic
+([ADR-003](docs/adr/ADR-003-refuge-scenes.md)): space travel, nebulae, a cave with
+dinosaurs outside, a war trench, a wormhole portal.
+
+| Req | Capability | Spec | Status |
+|-----|------------|------|--------|
+| R-0047 | Scene model: inside / wall / outside layers on a timeline, deterministic render | SPEC-0047 | Backlog |
+| R-0048 | Occlusion and distance: material low-pass, room reverb, distance attenuation and delay | SPEC-0048 | Backlog |
+| R-0049 | Procedural sound kit: fire, drips, rain, wind, thunder, distant explosions, creature roar | SPEC-0049 | Backlog |
+| R-0050 | Procedural visuals + MP4 export, synced to the scene timeline (after a render-time spike) | SPEC-0050 | Backlog |
+| R-0051 | Gravity/time curve: one curve warps pitch, tempo, echo and video — first scene: entering a wormhole | SPEC-0051 | Backlog |
+
+**Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),
+R-0038 (ratio pitch shift, for time dilation), R-0039 (sampler, for user
+recordings).
+
 ## Sequencing rules
 
 - A requirement enters `Discussing` only when every requirement it depends on is
@@ -161,6 +179,7 @@ R-0013 (shell, for R-0046).
 
 **2026-12-03: M9 (Fourier sound lab) is next**, starting with R-0044 binaural
 beats; M4/M5/M6 are paused ([ADR-001](docs/adr/ADR-001-fourier-direction.md)).
+M10 (refuge scenes, sound and video) follows ([ADR-003](docs/adr/ADR-003-refuge-scenes.md)).
 The paragraphs below record the rap-era focus as it stood before the pivot.
 
 **M1, M2, and M3 are complete and merged to `main`.** The Easy Mode loop is end to

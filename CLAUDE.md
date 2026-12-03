@@ -396,6 +396,8 @@ flowchart LR
     M9 --> R44[R-0044 Binaural beats]
     M9 --> R45[R-0045 Space soundscapes]
     M9 --> R46[R-0046 Spectrum view]
+    M9 --> M10[M10 Refuge scenes · sound + video]
+    M10 --> R47[Cave · trench · nebula · wormhole]
     M3 -.paused.-> M4[M4 Influence models]
     M3 -.paused.-> M5[M5 Rap copilot]
     M3 -.paused.-> M6[M6 Advanced Mode]
@@ -403,7 +405,8 @@ flowchart LR
 
 Backlog, status per requirement, and sequencing rules:
 [`ROADMAP.md`](ROADMAP.md). Why M4/M5/M6 are paused:
-[ADR-001](docs/adr/ADR-001-fourier-direction.md).
+[ADR-001](docs/adr/ADR-001-fourier-direction.md). What M10 scenes are:
+[ADR-003](docs/adr/ADR-003-refuge-scenes.md).
 
 ---
 
@@ -433,4 +436,4 @@ time.
 ---
 
 *Last updated: 2026-12-03 — methodology aligned with Wari; Fourier
-direction opened (ADR-001, ADR-002). Architect: Gustavo Delgadillo.*
+direction opened (ADR-001, ADR-002); refuge scenes (ADR-003). Architect: Gustavo Delgadillo.*

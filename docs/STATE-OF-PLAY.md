@@ -39,6 +39,13 @@ Branch `R-0043-studio-view` has a requirement draft only (no PR); parked.
 3. **R-0046 Spectrum view** — show the partials of what is playing, so
    the math is visible.
 
+## After that — M10 Refuge scenes
+
+Sound + video worlds where you are safe inside and the outside is chaotic
+(cave with dinosaurs, war trench, nebula, space travel, wormhole portal).
+See [ADR-003](adr/ADR-003-refuge-scenes.md). First open question: the
+video render spike (`wgpu` frames + external `ffmpeg`, 30 s nebula).
+
 ## Known gaps (from the invariant audit)
 
 - **INV-1**: no test asserts zero allocations in the audio callback.
