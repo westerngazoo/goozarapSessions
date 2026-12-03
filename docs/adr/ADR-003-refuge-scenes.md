@@ -46,6 +46,19 @@ chaotic**.
    (Shepard–Risset warp, rumble, sidebands); the space-travel scene in
    M10 composes them.
 
+6. **Symphonic music is synthesized and lives inside the world**
+   (R-0052, owner decision 2026-12-03). Classical *compositions* are in
+   the public domain, but *recordings* carry their own copyright, so
+   music is rendered by the engine from public-domain scores (e.g.
+   IMSLP, Mutopia — licence checked per file and recorded in the scene)
+   rather than taken from recordings. It plays **diegetically**: from a
+   gramophone, a radio or a ship's speaker, through a speaker model and
+   the room's acoustics, and ducks under outside events — a waltz inside
+   while bombs fall outside reinforces the refuge. Accepted risk: a
+   convincing synthesized orchestra is a large effort and can sound
+   "MIDI-like"; the diegetic speaker filter softens that, and the work
+   is split into several requirements before it is specified.
+
 ## Rationale
 
 - The "safe inside" feeling has a concrete acoustic recipe — near and

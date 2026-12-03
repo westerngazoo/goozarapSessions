@@ -163,10 +163,13 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0049 | Procedural sound kit: fire, drips, rain, wind, thunder, distant explosions, creature roar | SPEC-0049 | Backlog |
 | R-0050 | Procedural visuals + MP4 export, synced to the scene timeline (after a render-time spike) | SPEC-0050 | Backlog |
 | R-0051 | Gravity/time curve: one curve warps pitch, tempo, echo and video — first scene: entering a wormhole | SPEC-0051 | Backlog |
+| R-0052 | Symphonic music inside the world: orchestral music synthesized from public-domain scores, played *diegetically* (a gramophone in the trench, a radio in the cave) through a speaker/room model, ducking under outside events | SPEC-0052 | Backlog |
 
 **Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),
 R-0038 (ratio pitch shift, for time dilation), R-0039 (sampler, for user
-recordings).
+recordings). R-0052 depends on R-0047 and R-0048 and is expected to split
+before it is specified (score import, orchestral instrument synthesis,
+diegetic playback).
 
 ## Sequencing rules
 
