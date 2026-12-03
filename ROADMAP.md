@@ -164,10 +164,12 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0050 | Procedural visuals + MP4 export, synced to the scene timeline (after a render-time spike) | SPEC-0050 | Backlog |
 | R-0051 | Gravity/time curve: one curve warps pitch, tempo, echo and video — first scene: entering a wormhole | SPEC-0051 | Backlog |
 | R-0052 | Symphonic music inside the world: orchestral music synthesized from public-domain scores **or our own original compositions**, played *diegetically* (a gramophone in the trench, a radio in the cave) through a speaker/room model, ducking under outside events | SPEC-0052 | Backlog |
+| R-0053 | Blues symphony: an original orchestral piece on a 7-limit blues ratio set (1:1 7:6 4:3 7:5 3:2 7:4 2:1) in a "Mozart meets Hendrix" style — sonata form and Alberti bass, ratio bends and distortion, cadences that land on 7:4. First scene: *Viajando por el espacio, estudiando con el clon maligno de Mozart y Hendrix* (a homage, not attributed to them) | SPEC-0053 | Backlog |
 
 **Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),
 R-0038 (ratio pitch shift, for time dilation), R-0039 (sampler, for user
-recordings). R-0052 depends on R-0047 and R-0048 and is expected to split
+recordings). R-0053 depends on R-0052, R-0037 (scale library, for the blues set) and R-0026
+(style presets). R-0052 depends on R-0047 and R-0048 and is expected to split
 before it is specified (score import, orchestral instrument synthesis,
 diegetic playback).
 
