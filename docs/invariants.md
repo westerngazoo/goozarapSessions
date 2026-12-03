@@ -58,15 +58,20 @@ matters).
 > Every oscillator, partial, or sideband with `f ≥ sample_rate / 2` is
 > dropped or band-limited before it reaches a buffer.
 
-**Rule**: R6. **Applies from** `gooz-spectral` (R-0044) onward; existing
-synths are audited when touched.
+**Rule**: R6. **Enforced in** `gooz-spectral::Binaural::new`
+(`AboveNyquist`), tested by `gooz-spectral/tests/acceptance_r0044.rs`
+(`ac8_a_tone_at_or_above_nyquist_is_rejected`). Existing synths are
+audited when touched.
 
 ### INV-6 · Dependencies point inward
 
-> `gooz-ratio` depends on no workspace crate; `gooz-dsp` and
-> `gooz-audio` only on `gooz-ratio`; `gooz-synth` on `gooz-dsp` +
-> `gooz-ratio`; only `gooz-lyrics` depends on `gooz-model`; no crate
-> depends on `gooz-session` or the app. No cycles.
+> Normal (non-dev) dependencies: `gooz-ratio` depends on no workspace
+> crate; `gooz-dsp`, `gooz-audio` and `gooz-spectral` only on
+> `gooz-ratio`; `gooz-synth` on `gooz-dsp` + `gooz-ratio`; only
+> `gooz-lyrics` depends on `gooz-model`; no crate depends on
+> `gooz-session` or the app. No cycles. Dev-dependencies (tests,
+> examples) may point outward — e.g. `gooz-spectral`'s CLI example uses
+> `gooz-session` to write WAVs (SPEC-0044).
 
 **Enforced by**: the Cargo workspace graph; reviewed in every PR that
 edits a `Cargo.toml`.

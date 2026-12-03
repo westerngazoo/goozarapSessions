@@ -331,7 +331,7 @@ crates/gooz-session   project format, stems, arrangement, export
 crates/gooz-model     local ML: intent parsing, influence models (candle)
 crates/gooz-lyrics    rhyme + flow engine                       (paused)
 crates/gooz-synth     instruments: Karplus-Strong, drums, 808, sampler
-crates/gooz-spectral  Fourier synthesis: partial banks, binaural, space  (planned, R-0044)
+crates/gooz-spectral  Fourier synthesis: binaural beats (R-0044); partial banks, space next
 crates/gooz-audio     real-time engine: cpal I/O, lock-free rings, ratio clock
 crates/gooz-dsp       analysis: FFT, pitch (YIN), onsets, quantize, shift
 crates/gooz-ratio     pure math core: frequency & beat ratios, Euclidean rhythms
