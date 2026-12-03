@@ -142,7 +142,7 @@ Sounds built and explained as sums of sinusoids
 
 | Req | Capability | Spec | Status |
 |-----|------------|------|--------|
-| R-0044 | Binaural beats: left `f`, right `f + Δ`, carrier and Δ sliders with ramps, fades, headphones notice, stereo WAV render | SPEC-0044 | Backlog |
+| R-0044 | Binaural beats: left `f`, right `f + Δ` (carrier in Hz or as a ratio), linear Δ glide, fades, stereo WAV render + CLI example | SPEC-0044 | Discussing |
 | R-0045 | Space soundscapes: Shepard–Risset "warp", filtered-noise rumble with slow spectral sweeps, FM/AM sideband textures | SPEC-0045 | Backlog |
 | R-0046 | Spectrum view: the partials of what is playing, shown live in the studio | SPEC-0046 | Backlog |
 
