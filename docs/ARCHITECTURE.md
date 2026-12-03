@@ -189,7 +189,7 @@ UI: shows 3–5 ending-word/phrase suggestions a beat ahead; song template
 - Sample rate is engine-global per session; resampling happens at the edges
   (import/export), never mid-graph.
 
-## 7. Testing strategy (per `CLAUDE.md` §5)
+## 7. Testing strategy (per `CLAUDE.md`, "Testing Strategy")
 
 - `gooz-ratio` and `gooz-dsp` are pure → exhaustive unit tests, property
   tests where the math invites them (e.g. `E(k,n)` always places exactly k
@@ -199,7 +199,7 @@ UI: shows 3–5 ending-word/phrase suggestions a beat ahead; song template
 - Engine tested with a virtual (non-device) backend so CI needs no sound card.
 - ML pipelines tested at the API seam with tiny fixture models; training
   smoke-tested on a 10-second fixture corpus.
-- Each requirement gets e2e coverage (qa agent owns it), e.g. R-hum-to-riff:
+- Each requirement gets e2e acceptance tests derived from its ACs, e.g. R-hum-to-riff:
   fixture hum WAV in → rendered guitar stem out, note events match golden.
 
 ## 8. Risks & deliberate choices
@@ -217,7 +217,7 @@ UI: shows 3–5 ending-word/phrase suggestions a beat ahead; song template
 
 ```
 goozarapSessions/
-├── CLAUDE.md  project-specifics.md  ROADMAP.md     methodology
+├── CLAUDE.md  ROADMAP.md     methodology
 ├── requirements/   specs/                          the loop's paper trail
 ├── docs/ARCHITECTURE.md                            this file
 ├── Cargo.toml                                      workspace root

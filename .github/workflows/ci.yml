@@ -9,7 +9,7 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # The four toolchain merge gates (CLAUDE.md §5) over the whole workspace.
+  # The four toolchain merge gates (CLAUDE.md, "Build & gates") over the whole workspace.
   # `apps/gooz-studio/src-tauri` is excluded from the workspace, so this job
   # never pulls the webview runtime and runs on plain Linux.
   workspace:

@@ -1,0 +1,50 @@
+# State of Play — pick up here
+
+> **Last updated**: 2026-12-03
+> **On `main`**: R-0042 "sing over a style" (#77) is the latest merge.
+> **Next action**: Gustavo reviews and merges the methodology PR
+> (`docs/wari-style-methodology`), then we **discuss R-0044 — binaural
+> beats** (requirement + spec only, no code).
+
+## Where the project is
+
+The rap-studio era delivered a working studio: ratio core, voice-to-
+riff, Euclidean beats, sessions with save/export, a Tauri shell, a
+describe → music pipeline (R-0025–R-0027), and the instrument chain
+(pitch shift, sampler, play-my-sound, follow-me, sing-over-a-style).
+
+On 2026-12-03 the project re-centred on **Fourier / spectral sound
+design** ([ADR-001](adr/ADR-001-fourier-direction.md)) and adopted
+Wari's methodology style ([ADR-002](adr/ADR-002-wari-style-methodology.md)).
+M4, M5 and M6 are paused.
+
+## Open pull requests
+
+| PR | What | Suggested fate |
+|----|------|----------------|
+| [#80](https://github.com/westerngazoo/goozarapSessions/pull/80) | R-0033 808 bass (QA signed off) | Review and merge — it is done work |
+| [#79](https://github.com/westerngazoo/goozarapSessions/pull/79) | fix(R-0040): a result is no longer a dead end | Review and merge |
+| [#78](https://github.com/westerngazoo/goozarapSessions/pull/78) | docs: genre reference | Owner's call — rap-era research |
+| [#47](https://github.com/westerngazoo/goozarapSessions/pull/47) | Cursor Cloud dev environment | Likely stale; close or refresh |
+
+Branch `R-0043-studio-view` has a requirement draft only (no PR); parked.
+
+## Next up — M9 Fourier sound lab
+
+1. **R-0044 Binaural beats** — left `f`, right `f + Δ`; carrier and Δ
+   sliders, ramps, fade in/out, headphones notice; render to stereo WAV.
+   First user of the new `gooz-spectral` crate.
+2. **R-0045 Space soundscapes** — Shepard–Risset "warp", filtered-noise
+   engine rumble with slow spectral sweeps, FM/AM sideband textures.
+3. **R-0046 Spectrum view** — show the partials of what is playing, so
+   the math is visible.
+
+## Known gaps (from the invariant audit)
+
+- **INV-1**: no test asserts zero allocations in the audio callback.
+  Candidate: a counting global allocator in a `gooz-audio` test.
+- **INV-4**: finite/bounded output is tested for pitch shift only, not
+  for every renderer.
+- **INV-5**: existing synths were written before R6; audit when touched.
+- The Tauri shell and its UI still say "rap studio"; reframing happens
+  with R-0046 / the first M9 UI work, not in this docs PR.
