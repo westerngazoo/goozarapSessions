@@ -51,7 +51,11 @@ chaotic**.
    the public domain, but *recordings* carry their own copyright, so
    music is rendered by the engine from public-domain scores (e.g.
    IMSLP, Mutopia — licence checked per file and recorded in the scene)
-   rather than taken from recordings. It plays **diegetically**: from a
+   rather than taken from recordings. Because the engine renders from a
+   score, the same path plays **original pieces written for a scene**
+   (by the owner, or composed with the M7 describe → music pipeline),
+   which are ours outright and make each scene unique. It plays
+   **diegetically**: from a
    gramophone, a radio or a ship's speaker, through a speaker model and
    the room's acoustics, and ducks under outside events — a waltz inside
    while bombs fall outside reinforces the refuge. Accepted risk: a
