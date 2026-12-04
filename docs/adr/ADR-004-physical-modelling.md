@@ -1,9 +1,8 @@
 # ADR-004 · Acoustic instruments by physical modelling
 
-**Status**: accepted 2026-12-04 for points 1, 3 and 4 (owner decision,
-Gustavo Delgadillo: physical modelling, starting with violin and
-clarinet). Point 2 (the new crate) is **proposed** and is settled in the
-R-0054 review.
+**Status**: accepted 2026-12-04 (owner decision, Gustavo Delgadillo:
+physical modelling, starting with violin and clarinet, in a new pure
+crate).
 
 ## Context
 

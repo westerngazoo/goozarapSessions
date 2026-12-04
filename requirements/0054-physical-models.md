@@ -1,11 +1,11 @@
 # R-0054 — Physical-model instruments: bowed string and clarinet
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M10 — Refuge scenes (the "orchestral instrument synthesis" piece split out of R-0052)
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-04
 - **Depends on:** R-0001 (`Ratio::to_hz`, for pitches given as ratios), R-0044 (`write_stereo_wav`, for the listening renders)
-- **Realized by:** SPEC-0054 (Draft)
+- **Realized by:** SPEC-0054 (Accepted)
 - **Verified by:** acceptance tests derived from the ACs below, plus an A/B listening run
 
 ## 1. Statement
@@ -105,25 +105,7 @@ for the videos the owner wants to publish.
 
 ## 5. Open questions
 
-Recommendations in **bold**; settled when the owner reviews this PR.
-
-1. **Where does it live?** **A new pure crate `gooz-physical`** (depends
-   only on `gooz-ratio`), or a module inside `gooz-synth`. Recommended:
-   `gooz-synth` is note-list renderers that also pull in `gooz-dsp`
-   (analysis); the physical models are a distinct, numerically delicate
-   concern with their own tests, and keeping them pure lets the WASM
-   build stay small.
-2. **Control model in v1.** **A phrase of notes (pitch, start, duration,
-   dynamics, glide) mapped internally to bow force/velocity or breath
-   pressure**, or exposing the raw physical controls. Recommended: notes
-   are what the composer and the demo have; raw controls come later.
-3. **Body model.** **A modal filter bank (a handful of resonators at the
-   violin family's body modes)**, or convolution with a measured body
-   response (which would need a licence-clean recording). Recommended:
-   computed and cheap, and good enough to judge in the A/B run.
-4. **The fidelity bar.** **Objective physical signatures (AC3–AC6) plus
-   the owner's A/B verdict** against the current oscillator violin.
-   There is no automatic "realism" metric worth trusting.
+None — settled in the decision log (the owner took the four recommendations).
 
 ## 6. Decision log
 
@@ -131,7 +113,12 @@ Recommendations in **bold**; settled when the owner reviews this PR.
 |------|----------|-----------|
 | 2026-12-04 | **Physical modelling, not samples**, for the project's acoustic instruments | Owner choice after hearing the oscillator orchestra; keeps "sound is computed" ([ADR-004](../docs/adr/ADR-004-physical-modelling.md)). |
 | 2026-12-04 | **Start with violin (bowed string family) and clarinet** | Owner: "Sí, arranca" on that proposal. Bow and reed are the two classic self-sustained exciters (McIntyre, Schumacher & Woodhouse 1983); together they cover strings and woodwinds. |
+| 2026-12-04 | **New pure crate `gooz-physical`**, depending only on `gooz-ratio` | Distinct, numerically delicate concern with its own tests; keeps the future WASM build small and INV-6 pointing inward. |
+| 2026-12-04 | **v1 control is a phrase of notes** (pitch, start, duration, dynamics, glide) mapped internally to bow or breath | It is what the composer and the demo have; raw physical control curves come later. |
+| 2026-12-04 | **Body as a modal filter bank** | Computed, cheap and licence-free; good enough to judge in the A/B run. |
+| 2026-12-04 | **Fidelity bar: physical signatures (AC3–AC6) plus the owner's A/B verdict** | No automatic realism metric is worth trusting. |
 
 ## Changelog
 
 - 2026-12-04 — created as Draft with four open questions.
+- 2026-12-04 — accepted: the owner took the four recommendations ("Sí, acepto y sigue").

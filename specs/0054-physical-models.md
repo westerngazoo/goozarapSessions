@@ -1,6 +1,6 @@
 # SPEC-0054 — Physical-model instruments: bowed string and clarinet
 
-- **Status:** Draft — written on the recommended answers to R-0054 §5; revised if the owner picks otherwise
+- **Status:** Accepted — owner took R-0054's recommendations on 2026-12-04
 - **Realizes:** R-0054
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-04
@@ -280,9 +280,8 @@ fn friction(dv: f64, slope: f64) -> f64 {
 
 ## 5. Open questions
 
-None of its own. The four in R-0054 §5 are assumed at their
-recommendations; if the owner chooses otherwise this spec is revised
-before Red.
+None. R-0054's four questions were settled at their recommendations on
+2026-12-04.
 
 ## 6. Acceptance criteria mapping
 
@@ -346,3 +345,4 @@ a test.
 ## Changelog
 
 - 2026-12-04 — created as Draft.
+- 2026-12-04 — accepted with R-0054.
