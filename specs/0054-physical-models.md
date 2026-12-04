@@ -402,3 +402,4 @@ a test.
 - 2026-12-04 — created as Draft.
 - 2026-12-04 — accepted with R-0054.
 - 2026-12-04 — amended after the first Green run (§Amendments); every acceptance test green.
+- 2026-12-04 — AC11 signed off: owner's A/B verdict on the violin, cello, contrabass and clarinet renders is "Mejor" (better than the oscillator violin).
