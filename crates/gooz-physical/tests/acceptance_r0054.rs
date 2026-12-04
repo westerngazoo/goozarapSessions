@@ -469,8 +469,9 @@ fn ac8_ten_minutes_stay_bounded() {
     }
     let y = render_bowed(&phrase, &BowedParams::new(StringPreset::Violin), sr);
     let first = rms_db(&y[..secs(sr, 60.0)]);
-    let last_start = secs(sr, t - 60.0);
-    let last = rms_db(&y[last_start..last_start + secs(sr, 60.0)]);
+    // The last full minute before the ring-out tail.
+    let end = y.len() - secs(sr, 1.0);
+    let last = rms_db(&y[end - secs(sr, 60.0)..end]);
     assert!(
         last - first <= 20.0 * 1.25f64.log10(),
         "RMS grew from {first:.2} to {last:.2} dB"

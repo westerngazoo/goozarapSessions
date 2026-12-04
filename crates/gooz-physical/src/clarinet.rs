@@ -11,7 +11,7 @@
 
 use crate::delay::FracDelay;
 use crate::error::{Field, PhysicalError};
-use crate::filters::Average;
+use crate::filters::OnePole;
 use crate::output::soft_clip;
 use crate::phrase::{self, Note, Performer, Vibrato};
 use crate::voice::Voice;
@@ -23,7 +23,8 @@ pub const CLARINET_RANGE: (f64, f64) = (146.8, 1568.0);
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ClarinetParams {
     /// Mouth pressure at dynamics 0 and 1, `0 ≤ lo ≤ hi ≤ 1.5`. The default
-    /// `(0.65, 0.95)` sits above the blowing threshold (≈ 0.59 with this reed).
+    /// `(0.62, 0.85)` sits above the blowing threshold (≈ 0.59 with this reed)
+    /// and below the pressure that shuts the reed (≈ 1.1, where it chokes).
     pub pressure_range: (f64, f64),
     /// Breath noise as a fraction of the pressure, `[0, 1]`.
     pub noise: f64,
@@ -32,11 +33,11 @@ pub struct ClarinetParams {
 }
 
 impl ClarinetParams {
-    /// Defaults: pressure 0.65–0.95, breath noise 0.2, vibrato 5 Hz ±6 cents after 0.4 s.
+    /// Defaults: pressure 0.62–0.85, breath noise 0.02, vibrato 5 Hz ±6 cents after 0.4 s.
     pub fn new() -> ClarinetParams {
         ClarinetParams {
-            pressure_range: (0.65, 0.95),
-            noise: 0.2,
+            pressure_range: (0.62, 0.85),
+            noise: 0.02,
             vibrato: Vibrato {
                 rate_hz: 5.0,
                 depth_cents: 6.0,
@@ -67,10 +68,14 @@ impl Default for ClarinetParams {
 pub struct Clarinet {
     perf: Performer,
     bore: FracDelay,
-    loss: Average,
+    loss: OnePole,
     pressure: (f64, f64),
     noise: f64,
     rng: u64,
+    onsets: u64,
+    breath: f64,
+    dc_x: f64,
+    dc_y: f64,
     last: f64,
     sr: f64,
 }
@@ -114,30 +119,81 @@ impl Clarinet {
         Ok(Clarinet {
             perf: Performer::new(segs, params.vibrato, sample_rate),
             bore: FracDelay::new(max_len),
-            loss: Average::new(0.95),
+            loss: OnePole::new(BORE_LOSS_POLE, 0.95),
             pressure: params.pressure_range,
             noise: params.noise,
             rng: SEED,
+            onsets: 0,
+            breath: 0.0,
+            dc_x: 0.0,
+            dc_y: 0.0,
             last: 0.0,
             sr,
         })
     }
 
-    /// One sample of the waveguide.
+    /// One sample of the waveguide (SPEC-0054 §Clarinet).
     fn tick(&mut self) -> f64 {
-        let _ = (
-            &self.bore,
-            &self.loss,
-            self.pressure,
-            self.noise,
-            self.rng,
-            self.last,
-            self.sr,
+        let c = self.perf.next();
+        if c.onset {
+            self.onsets += 1;
+            self.rng = SEED ^ self.onsets.wrapping_mul(0x2545_F491_4F6C_DD1D);
+        }
+        self.bore.set_delay(
+            0.5 * self.sr / c.hz
+                - self
+                    .loss
+                    .phase_delay(std::f64::consts::TAU * c.hz / self.sr),
         );
-        self.perf.next();
-        0.0
+        let d = c.dynamics;
+        let base = c.effort * (self.pressure.0 + (self.pressure.1 - self.pressure.0) * d);
+        // Breath noise, low-passed (turbulence in the mouth is mostly low and mid).
+        let w = self.white();
+        self.breath += BREATH_K * (w - self.breath);
+        let p_mouth = base * (1.0 + self.noise * self.breath);
+        let bore_out = self.bore.out();
+        let p_bell = -self.loss.process(bore_out);
+        let dp = p_bell - p_mouth;
+        let reed = (0.7 - 0.3 * dp).clamp(-1.0, 1.0);
+        self.bore.push(p_mouth + dp * reed);
+        // Radiation from the open bell: a gentle high-pass (it also removes the bore's DC).
+        let y = bore_out - RADIATION * self.last;
+        self.last = bore_out;
+        // DC blocker (J. O. Smith, *Introduction to Digital Filters*): the bore holds a
+        // steady pressure that the gentle radiation filter only partly removes.
+        let out = y - self.dc_x + DC_POLE * self.dc_y;
+        self.dc_x = y;
+        self.dc_y = out;
+        GAIN * out
+    }
+
+    /// Deterministic white noise in `[−1, 1)`: xorshift64* (Vigna 2016).
+    fn white(&mut self) -> f64 {
+        let mut x = self.rng;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.rng = x;
+        (x.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
     }
 }
+
+/// Pole of the bore's one-pole loss: walls and bell let the upper partials
+/// escape, so each round trip damps them more than the fundamental. Measured:
+/// the clarinet stays within ±2 cents across its range with the phase-delay
+/// compensation (the near-square oscillation tolerates this dispersion; the
+/// bowed string does not, see `LinearPhase3`).
+const BORE_LOSS_POLE: f64 = 0.5;
+/// Bell radiation `y = x − 0.9·x[n−1]`: a gentle high-pass.
+const RADIATION: f64 = 0.9;
+/// Pole of the DC blocker after the radiation filter (cut-off ≈ 38 Hz at 48 kHz).
+const DC_POLE: f64 = 0.995;
+
+/// One-pole coefficient of the breath-noise low-pass (≈ 1.5 kHz at 48 kHz).
+const BREATH_K: f64 = 0.18;
+
+/// Output gain so a dynamics-1 note peaks near 0.5.
+const GAIN: f64 = 3.3;
 
 /// Fixed seed for the breath noise (determinism, R8), mixed with the note count at each onset.
 const SEED: u64 = 0x9E37_79B9_7F4A_7C15;

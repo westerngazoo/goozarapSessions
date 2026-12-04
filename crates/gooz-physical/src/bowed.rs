@@ -13,7 +13,7 @@
 use crate::body::Body;
 use crate::delay::{FracDelay, MIN_DELAY};
 use crate::error::{Field, PhysicalError};
-use crate::filters::OnePole;
+use crate::filters::LinearPhase3;
 use crate::output::soft_clip;
 use crate::phrase::{self, Note, Performer, Vibrato};
 use crate::voice::Voice;
@@ -51,9 +51,9 @@ impl StringPreset {
     /// Output gain so a dynamics-1 note peaks near 0.5.
     fn gain(self) -> f64 {
         match self {
-            StringPreset::Violin => 1.0,
-            StringPreset::Cello => 1.0,
-            StringPreset::Contrabass => 1.0,
+            StringPreset::Violin => 0.6,
+            StringPreset::Cello => 0.74,
+            StringPreset::Contrabass => 0.8,
         }
     }
 
@@ -85,14 +85,14 @@ pub struct BowedParams {
 }
 
 impl BowedParams {
-    /// The preset's defaults: bow at 0.127, velocity 0.03–0.20, force 0.30–0.80,
+    /// The preset's defaults: bow at 0.127, velocity 0.03–0.16, force 0.40–1.00,
     /// vibrato 5.5 Hz ±15 cents after 0.25 s, body on.
     pub fn new(preset: StringPreset) -> BowedParams {
         BowedParams {
             preset,
             bow_position: 0.127,
-            velocity_range: (0.03, 0.20),
-            force_range: (0.30, 0.80),
+            velocity_range: (0.03, 0.16),
+            force_range: (0.40, 1.00),
             vibrato: preset.vibrato(),
             body: true,
         }
@@ -124,7 +124,7 @@ pub struct BowedString {
     perf: Performer,
     nut: FracDelay,
     bridge: FracDelay,
-    loss: OnePole,
+    loss: LinearPhase3,
     body: Body,
     body_on: bool,
     beta: f64,
@@ -132,6 +132,7 @@ pub struct BowedString {
     force: (f64, f64),
     gain: f64,
     sr: f64,
+    rng: u64,
 }
 
 impl BowedString {
@@ -181,7 +182,7 @@ impl BowedString {
             perf: Performer::new(segs, params.vibrato, sample_rate),
             nut: FracDelay::new(max_len),
             bridge: FracDelay::new(max_len),
-            loss: OnePole::new(0.75 - 0.2 * 22_050.0 / sr, 0.95),
+            loss: LinearPhase3::new(LOSS_B_SOFT, LOSS_G),
             body: Body::violin_family(params.preset.body_scale(), sr),
             body_on: params.body,
             beta: params.bow_position,
@@ -189,29 +190,88 @@ impl BowedString {
             force: params.force_range,
             gain: params.preset.gain(),
             sr,
+            rng: 0x9E37_79B9_7F4A_7C15,
         })
     }
 
     /// One sample of the waveguide (SPEC-0054 §Code outline).
     fn tick(&mut self) -> f64 {
-        let _ = (
-            &mut self.perf,
-            &self.nut,
-            &self.bridge,
-            &self.loss,
-            &self.body,
-        );
-        let _ = (
-            self.body_on,
-            self.beta,
-            self.velocity,
-            self.force,
-            self.gain,
-            self.sr,
-            MIN_DELAY,
-        );
-        self.perf.next();
-        0.0
+        let c = self.perf.next();
+        let len = self.sr / c.hz - self.loss.phase_delay();
+        // Near the top of the violin's range the bridge side would drop under the
+        // interpolator's minimum; the bow then sits a little further from the
+        // bridge, as a player's does in high positions.
+        let beta = self.beta.max((MIN_DELAY + 0.5) / len).min(0.5);
+        self.bridge.set_delay(beta * len);
+        self.nut.set_delay((1.0 - beta) * len);
+
+        let d = c.dynamics;
+        let v_bow = c.effort * (self.velocity.0 + (self.velocity.1 - self.velocity.0) * d);
+        let force = self.force.0 + (self.force.1 - self.force.0) * d;
+        self.loss.set_b(corner_rounding(force));
+        let bridge_out = self.bridge.out();
+        let r_bridge = -self.loss.process(bridge_out);
+        let r_nut = -self.nut.out();
+        let dv = v_bow - (r_bridge + r_nut);
+        // Bow on the string while there is effort; lifted, the string rings freely.
+        let v_new = if c.effort > 0.0 {
+            dv * friction(dv, 5.0 - 4.0 * force) * (1.0 + ROSIN * force * force * self.white())
+        } else {
+            0.0
+        };
+        self.nut.push(r_bridge + v_new);
+        self.bridge.push(r_nut + v_new);
+
+        let y = if self.body_on {
+            self.body.process(bridge_out)
+        } else {
+            bridge_out
+        };
+        self.gain * y
+    }
+}
+
+/// Rosin noise: the friction coefficient jitters by up to this fraction at
+/// full force, scaled by force² so a light bow is clean and a heavy one
+/// grainy and brighter (friction noise after S. Serafin, *The sound of
+/// friction*, PhD thesis, Stanford 2004; measured: with it, d = 0.2 → 1.0
+/// raises the violin's spectral centroid by about 25 % while Helmholtz motion
+/// holds at every dynamic).
+const ROSIN: f64 = 0.3;
+
+/// Loop gain of the string's loss filter per round trip.
+const LOSS_G: f64 = 0.95;
+/// Loss-filter spread at the lightest bow force (most corner rounding, darkest).
+const LOSS_B_SOFT: f64 = 0.25;
+/// Loss-filter spread at full bow force (least rounding, brightest).
+const LOSS_B_HARD: f64 = 0.05;
+
+/// Corner rounding of the Helmholtz kink as a function of bow force: the
+/// string's losses round the travelling corner each period and a firmer bow
+/// re-sharpens it at every slip, so a heavier bow sounds brighter (L. Cremer,
+/// *The Physics of the Violin*, 1984, ch. 7; J. Woodhouse, "On the playability
+/// of violins", Acustica 1993). Modelled phenomenologically: the linear-phase
+/// loss filter's spread `b` falls linearly from 0.25 at force 0 to 0.05 at
+/// force 1. Linear phase keeps the tuning exact whatever `b` is.
+fn corner_rounding(force: f64) -> f64 {
+    LOSS_B_SOFT + (LOSS_B_HARD - LOSS_B_SOFT) * force.clamp(0.0, 1.0)
+}
+
+/// The hyperbolic bow friction curve `R(Δv) = min(1, (|s·Δv + 0.001| + 0.75)^−4)`:
+/// full reflection while bow and string stick, falling off as they slip.
+fn friction(dv: f64, slope: f64) -> f64 {
+    ((dv * slope + 0.001).abs() + 0.75).powi(-4).min(1.0)
+}
+
+impl BowedString {
+    /// Deterministic white noise in `[−1, 1)`: xorshift64* (Vigna 2016).
+    fn white(&mut self) -> f64 {
+        let mut x = self.rng;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.rng = x;
+        (x.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
     }
 }
 

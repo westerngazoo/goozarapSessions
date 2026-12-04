@@ -206,7 +206,7 @@ that satisfies it.
 
 |Layer|Tool|Runs on|Gate|
 |-|-|-|-|
-|**Unit / property**|`cargo test`|Pure math crates (`gooz-ratio`, `gooz-dsp`, `gooz-spectral`)|Every PR|
+|**Unit / property**|`cargo test`|Pure math crates (`gooz-ratio`, `gooz-dsp`, `gooz-spectral`, `gooz-physical`)|Every PR|
 |**Golden signal / spectral**|`cargo test` — render, then measure (FFT peak, beat frequency, level, onsets)|Synth, DSP, render pipelines|Every PR that changes sound|
 |**Adversarial input**|`cargo test` with malformed WAV/session/model files and extreme parameters (0 Hz, ≥ Nyquist, NaN, huge durations)|Every trust boundary: file import, session load, user text, slider ranges|Every PR that adds input or a parameter|
 |**Listening run**|Render to WAV and listen on headphones and speakers|Real ears, real device|Every PR that changes sound|
@@ -332,6 +332,7 @@ crates/gooz-model     local ML: intent parsing, influence models (candle)
 crates/gooz-lyrics    rhyme + flow engine                       (paused)
 crates/gooz-synth     instruments: Karplus-Strong, drums, 808, sampler
 crates/gooz-spectral  Fourier synthesis: binaural beats (R-0044); partial banks, space next
+crates/gooz-physical  physical-model instruments: bowed string, clarinet (R-0054, ADR-004)
 crates/gooz-audio     real-time engine: cpal I/O, lock-free rings, ratio clock
 crates/gooz-dsp       analysis: FFT, pitch (YIN), onsets, quantize, shift
 crates/gooz-ratio     pure math core: frequency & beat ratios, Euclidean rhythms

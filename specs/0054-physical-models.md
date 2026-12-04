@@ -158,8 +158,9 @@ The phrase is validated once (§Validation) and becomes a sorted list of
 segments. Controls are **targets followed per sample**, never stepped:
 
 - **Effort.** Dynamics `d ∈ [0, 1]` maps linearly onto the preset's
-  range: bow velocity `v ∈ [0.03, 0.20]` and force `F ∈ [0.30, 0.80]`;
-  breath pressure `p ∈ [0.55, 0.90]`. Higher effort pushes more energy
+  range: bow velocity `v ∈ [0.03, 0.16]` and force `F ∈ [0.40, 1.00]`;
+  breath pressure `p ∈ [0.62, 0.85]` (amended after the first Green run,
+  see §Amendments). Higher effort pushes more energy
   into the upper partials, so loud is brighter (AC6). Attack ramps take
   `0.02 + 0.08·(1 − d)` s (soft notes speak slower), release `0.10` s.
 - **Legato.** If a note starts within 1 ms of the previous note's end the
@@ -187,11 +188,12 @@ The instrument's output is scaled by a per-preset gain chosen so a
 below 0.8 and approaches but never reaches 1.0:
 
 ```text
-soft(x) = x                                   |x| ≤ 0.8
-        = sign(x)·(0.8 + 0.2·tanh((|x| − 0.8)/0.2))   otherwise
+soft(x) = x                                       |x| ≤ 0.8
+        = sign(x)·(0.8 + 0.199·tanh((|x| − 0.8)/0.199))   otherwise
 ```
 
-So `|y| < 1` is guaranteed by construction (AC8, INV-4) while normal
+The ceiling is 0.999, not 1: in `f64`, `tanh` of a large argument is
+exactly 1.0, which the first Red run caught. So `|y| < 1` is guaranteed by construction (AC8, INV-4) while normal
 playing never touches the curve. A non-finite internal value (which the
 validation and loss `g < 1` should make impossible) is a bug: `fill`
 writes 0 for that sample, stops the voice, and the condition is covered by
@@ -246,6 +248,56 @@ Renders the trench's blues motif on the 7-limit scale over a 220 Hz root
 `gooz_session::write_stereo_wav` (dev-dependency, as in SPEC-0044).
 `--instrument` takes `violin | cello | contrabass | clarinet`; cello and
 contrabass play the motif one and two octaves down.
+
+### Amendments from the first Green run (2026-12-04)
+
+Measured with the acceptance tests and a calibration sweep; each change
+keeps the physics and fixes a number or a filter the first draft guessed.
+
+1. **Bowed loss is linear-phase, not one-pole.** With STK's one-pole
+   (`a = 0.75 − 0.2·22050/sr`) the violin ran sharp: +1.3 cents at 196 Hz,
+   +4.5 at 880 Hz, +14.2 at 1318.5 Hz. A dispersive loss lets the upper
+   partials circulate faster, and the self-sustained oscillation, which
+   locks every partial to one period, follows them. Lowering `a` shrank
+   the error (`a = 0.05`: within ±1.4 cents), which confirmed the cause.
+   The string now uses a symmetric three-tap FIR
+   `H(z) = g (b + (1 − 2b) z⁻¹ + b z⁻²)`, `g = 0.95`, whose delay is exactly
+   one sample at every frequency: measured within ±2 cents from G3 to G7.
+2. **Corner rounding follows bow force.** The FIR spread is
+   `b = 0.25 − 0.20·F` (Cremer 1984; Woodhouse 1993): a heavier bow
+   re-sharpens the Helmholtz corner. Linear phase keeps tuning exact.
+3. **Rosin noise.** Ideal Helmholtz motion has the same spectrum at every
+   amplitude, and the first run measured the violin *darker* when louder.
+   Bow–string friction is noisy (Serafin 2004): the friction coefficient
+   now jitters by `±0.3·F²` (deterministic xorshift). Measured centroid,
+   `d = 0.2 → 1.0`: 2627 → 3336 Hz (+27 %), Helmholtz motion at every
+   dynamic (partials −6, −9, −12 dB: a sawtooth).
+4. **Bow ranges.** A scan of velocity × force at `β = 0.127` shows
+   Helmholtz motion needs more force as velocity rises (Schelleng); the
+   default top velocity moved from 0.20 to 0.16 and force to 0.40–1.00,
+   which keeps every dynamic inside the Helmholtz region. Bow positions
+   0.09–0.127 give clean Helmholtz motion; above ≈ 0.14 the model leaves
+   it (multiple slip), so the default stays at 0.127.
+5. **Clarinet loss stays one-pole** (`a = 0.5`, `g = 0.95`, phase-delay
+   compensated): measured within ±1.8 cents across D3–G6. Its near-square
+   oscillation tolerates the dispersion that detuned the string, and the
+   frequency-dependent loss is what makes the odd partials fall off
+   (A₃ ≈ −8 dB, A₅ ≈ −12 dB re A₁, even partials 40–60 dB down).
+6. **Clarinet radiation and noise.** The pure differentiator made the
+   tone and the breath noise far too bright (centroid ≈ 5 kHz, and soft
+   brighter than loud). Radiation is now `x − 0.9·x[n−1]` followed by a DC
+   blocker (pole 0.995); breath noise is 0.02 of the pressure, one-pole
+   low-passed (≈ 1.5 kHz). Higher noise kicked the bore into its third
+   mode (a squeak) at some dynamics.
+7. **Clarinet pressure.** With this reed table the threshold is
+   ≈ 0.59 and the reed chokes shut around 1.1 (silence, as on the real
+   instrument); the default range is 0.62–0.85. Measured centroid,
+   `d = 0.2 → 1.0`: +16 % to +20 % from D3 to G5.
+8. **Output gains** (dynamics-1 peaks near 0.5): violin 0.6, cello 0.74,
+   contrabass 0.8, clarinet 3.3.
+
+Measured performance: 54 s of violin render in 0.18 s in release
+(≈ 300× real time; AC10 asks for 10×).
 
 ## 3. Code outline
 
@@ -341,8 +393,12 @@ a test.
 | 2026-12-04 | Modal body bank of six resonators + direct path | Computed, cheap, licence-free; enough to judge fidelity in the A/B run (R-0054 §5.3). |
 | 2026-12-04 | Pitch moves in log frequency over the glide, or 10 ms without one | Musical glides are even in cents; an instantaneous delay jump clicks. |
 | 2026-12-04 | Soft clip above 0.8 instead of a hard clamp | Guarantees `|y| < 1` without a corner; normal playing stays below it. |
+| 2026-12-04 | **Amendment:** linear-phase three-tap loss for the bowed string, with force-dependent spread | The one-pole loss detuned the bowed string by up to +14 cents (dispersion); measured, see §Amendments 1–2. |
+| 2026-12-04 | **Amendment:** rosin noise `±0.3·F²` in the friction | Without it the violin got darker when louder; with it +27 % centroid and Helmholtz motion intact (§Amendments 3). |
+| 2026-12-04 | **Amendment:** bow velocity 0.03–0.16, force 0.40–1.00; clarinet pressure 0.62–0.85, noise 0.02 low-passed, radiation `x − 0.9x₁` + DC blocker | Measured regime maps and centroids (§Amendments 4–7). |
 
 ## Changelog
 
 - 2026-12-04 — created as Draft.
 - 2026-12-04 — accepted with R-0054.
+- 2026-12-04 — amended after the first Green run (§Amendments); every acceptance test green.
