@@ -1,10 +1,10 @@
 # State of Play — pick up here
 
-> **Last updated**: 2026-12-03
-> **On `main`**: R-0042 "sing over a style" (#77) is the latest merge.
-> **Next action**: Gustavo reviews and merges, in order, #81
-> (methodology + ADRs), #82 (R-0044 requirement + spec) and the R-0044
-> implementation PR. Then SPEC/requirement for R-0045 (space sounds).
+> **Last updated**: 2026-12-04
+> **On `main`**: R-0044 binaural beats (#84) is the latest merge.
+> **Next action**: Gustavo reviews R-0054 (physical-model instruments:
+> requirement, SPEC-0054, ADR-004) and answers its four open questions;
+> then Red tests for SPEC-0054 in the new crate `gooz-physical`.
 
 ## Where the project is
 
@@ -31,13 +31,22 @@ Branch `R-0043-studio-view` has a requirement draft only (no PR); parked.
 
 ## Next up — M9 Fourier sound lab
 
-1. **R-0044 Binaural beats** — implemented (`gooz-spectral::Binaural`,
-   `gooz_session::write_stereo_wav`, CLI example), listened to and
-   approved by the owner on 2026-12-03; in review.
+1. **R-0044 Binaural beats** — done and merged (#84).
 2. **R-0045 Space soundscapes** — Shepard–Risset "warp", filtered-noise
    engine rumble with slow spectral sweeps, FM/AM sideband textures.
 3. **R-0046 Spectrum view** — show the partials of what is playing, so
    the math is visible.
+
+## In discussion — R-0054 physical-model instruments
+
+The owner prototyped M10 as a browser demo (a WWI-style trench in 2049,
+gramophone orchestra inside, war outside) and judged the oscillator
+instruments not faithful. Decision: physical modelling
+([ADR-004](adr/ADR-004-physical-modelling.md)), starting with the bowed
+string (violin, cello, contrabass) and the clarinet as digital
+waveguides. A WASM bridge will later put the same instruments in the
+demo. The demo itself lives outside the repo, in the owner's session
+folder.
 
 ## After that — M10 Refuge scenes
 

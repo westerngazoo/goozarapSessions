@@ -143,7 +143,7 @@ Sounds built and explained as sums of sinusoids
 
 | Req | Capability | Spec | Status |
 |-----|------------|------|--------|
-| R-0044 | Binaural beats: left `f`, right `f + Δ` (carrier in Hz or as a ratio), linear Δ glide, fades, stereo WAV render + CLI example | SPEC-0044 | In review |
+| R-0044 | Binaural beats: left `f`, right `f + Δ` (carrier in Hz or as a ratio), linear Δ glide, fades, stereo WAV render + CLI example | SPEC-0044 | Done |
 | R-0045 | Space soundscapes: Shepard–Risset "warp", filtered-noise rumble with slow spectral sweeps, FM/AM sideband textures | SPEC-0045 | Backlog |
 | R-0046 | Spectrum view: the partials of what is playing, shown live in the studio | SPEC-0046 | Backlog |
 
@@ -165,13 +165,16 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0051 | Gravity/time curve: one curve warps pitch, tempo, echo and video — first scene: entering a wormhole | SPEC-0051 | Backlog |
 | R-0052 | Symphonic music inside the world: orchestral music synthesized from public-domain scores **or our own original compositions**, played *diegetically* (a gramophone in the trench, a radio in the cave) through a speaker/room model, ducking under outside events | SPEC-0052 | Backlog |
 | R-0053 | Blues symphony: an original orchestral piece on a 7-limit blues ratio set (1:1 7:6 4:3 7:5 3:2 7:4 2:1) in a "Mozart meets Hendrix" style — sonata form and Alberti bass, ratio bends and distortion, cadences that land on 7:4. First scene: *Viajando por el espacio, estudiando con el clon maligno de Mozart y Hendrix* (a homage, not attributed to them) | SPEC-0053 | Backlog |
+| R-0054 | Physical-model instruments: bowed string (violin, cello, contrabass) and clarinet as digital waveguides with bow and reed exciters, legato phrases with glides and vibrato, in tune to ±3 cents ([ADR-004](docs/adr/ADR-004-physical-modelling.md)) | SPEC-0054 | Discussing |
 
 **Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),
 R-0038 (ratio pitch shift, for time dilation), R-0039 (sampler, for user
 recordings). R-0053 depends on R-0052, R-0037 (scale library, for the blues set) and R-0026
 (style presets). R-0052 depends on R-0047 and R-0048 and is expected to split
 before it is specified (score import, orchestral instrument synthesis,
-diegetic playback).
+diegetic playback). R-0054 is the first piece of that split: the
+instruments themselves, by physical modelling; it depends only on R-0001
+and R-0044 and can be specified now.
 
 ## Sequencing rules
 
@@ -186,6 +189,10 @@ diegetic playback).
 **2026-12-03: M9 (Fourier sound lab) is next**, starting with R-0044 binaural
 beats; M4/M5/M6 are paused ([ADR-001](docs/adr/ADR-001-fourier-direction.md)).
 M10 (refuge scenes, sound and video) follows ([ADR-003](docs/adr/ADR-003-refuge-scenes.md)).
+
+**2026-12-04: R-0044 is done; R-0054 (physical-model instruments) is in
+discussion** after the owner judged the trench demo's oscillator orchestra
+not faithful ([ADR-004](docs/adr/ADR-004-physical-modelling.md)).
 The paragraphs below record the rap-era focus as it stood before the pivot.
 
 **M1, M2, and M3 are complete and merged to `main`.** The Easy Mode loop is end to
