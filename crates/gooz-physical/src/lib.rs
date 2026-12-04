@@ -35,5 +35,5 @@ pub use bowed::{BowedParams, BowedString, StringPreset};
 pub use clarinet::{CLARINET_RANGE, Clarinet, ClarinetParams};
 pub use error::{Field, PhysicalError};
 pub use gooz_ratio::{Ratio, RatioError};
-pub use phrase::{MAX_PHRASE_SECS, MAX_SAMPLE_RATE, Note, Pitch, Vibrato};
+pub use phrase::{MAX_PHRASE_SECS, MAX_QUEUE, MAX_SAMPLE_RATE, Note, Pitch, Vibrato};
 pub use voice::Voice;

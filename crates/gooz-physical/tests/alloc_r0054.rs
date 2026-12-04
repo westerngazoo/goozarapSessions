@@ -58,4 +58,25 @@ fn fill_never_allocates() {
         let after = ALLOCATIONS.load(Ordering::Relaxed);
         assert_eq!(after, before, "fill allocated {} times", after - before);
     }
+
+    // R-0055 AC3: scheduling into and rendering live voices never allocates either.
+    let mut violin =
+        BowedString::live(&BowedParams::new(StringPreset::Violin), 48_000, 64).expect("live");
+    let mut clarinet = Clarinet::live(&ClarinetParams::new(), 48_000, 64).expect("live");
+    let before = ALLOCATIONS.load(Ordering::Relaxed);
+    for (i, n) in phrase.iter().enumerate() {
+        violin.schedule(n).expect("schedulable");
+        clarinet.schedule(n).expect("schedulable");
+        for _ in 0..(i + 1) * 100 {
+            violin.fill(&mut block[..128]);
+            clarinet.fill(&mut block[..128]);
+        }
+    }
+    let after = ALLOCATIONS.load(Ordering::Relaxed);
+    assert_eq!(
+        after,
+        before,
+        "live schedule/fill allocated {} times",
+        after - before
+    );
 }

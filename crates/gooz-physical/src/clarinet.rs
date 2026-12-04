@@ -12,8 +12,8 @@
 use crate::delay::FracDelay;
 use crate::error::{Field, PhysicalError};
 use crate::filters::OnePole;
-use crate::output::soft_clip;
-use crate::phrase::{self, Note, Performer, Vibrato};
+use crate::output::{Gate, soft_clip};
+use crate::phrase::{self, MAX_QUEUE, Note, Performer, Vibrato};
 use crate::voice::Voice;
 
 /// The clarinet's accepted pitch range `(lowest, highest)` in Hz: D3 to G6, sounding.
@@ -67,6 +67,7 @@ impl Default for ClarinetParams {
 #[derive(Debug, Clone)]
 pub struct Clarinet {
     perf: Performer,
+    gate: Gate,
     bore: FracDelay,
     loss: OnePole,
     pressure: (f64, f64),
@@ -96,28 +97,53 @@ impl Clarinet {
     ) -> Result<Clarinet, PhysicalError> {
         phrase::check_sample_rate(sample_rate)?;
         phrase::check_notes_finite(phrase)?;
-        let mut fields = vec![
-            (params.pressure_range.0, Field::PressureRange),
-            (params.pressure_range.1, Field::PressureRange),
-            (params.noise, Field::Noise),
-        ];
-        fields.extend(phrase::vibrato_fields(&params.vibrato));
-        phrase::check_params_finite(&fields)?;
+        check_params_finite(params)?;
         let segs = phrase::segments(phrase, CLARINET_RANGE, sample_rate)?;
-        let (pl, ph) = params.pressure_range;
-        if !(0.0 <= pl && pl <= ph && ph <= 1.5) {
-            return Err(PhysicalError::ParamOutOfRange(Field::PressureRange));
-        }
-        if !(0.0..=1.0).contains(&params.noise) {
-            return Err(PhysicalError::ParamOutOfRange(Field::Noise));
-        }
-        phrase::check_vibrato(&params.vibrato)?;
+        check_param_ranges(params)?;
+        let perf = Performer::new(segs, params.vibrato, sample_rate);
+        Ok(Clarinet::build(perf, params, sample_rate))
+    }
 
+    /// An empty voice that plays forever: notes arrive with [`Clarinet::schedule`]
+    /// (R-0055, the browser's live path). Holds up to `capacity` queued notes.
+    ///
+    /// # Errors
+    ///
+    /// [`PhysicalError::InvalidSampleRate`], a non-finite or out-of-range
+    /// parameter, or a `capacity` outside `1..=`[`crate::MAX_QUEUE`].
+    pub fn live(
+        params: &ClarinetParams,
+        sample_rate: u32,
+        capacity: usize,
+    ) -> Result<Clarinet, PhysicalError> {
+        phrase::check_sample_rate(sample_rate)?;
+        check_params_finite(params)?;
+        check_param_ranges(params)?;
+        if !(1..=MAX_QUEUE).contains(&capacity) {
+            return Err(PhysicalError::ParamOutOfRange(Field::QueueCapacity));
+        }
+        let perf = Performer::live(capacity, params.vibrato, sample_rate);
+        Ok(Clarinet::build(perf, params, sample_rate))
+    }
+
+    /// Queues one note on a live voice; same contract as
+    /// [`crate::BowedString::schedule`].
+    ///
+    /// # Errors
+    ///
+    /// As [`crate::BowedString::schedule`], against [`CLARINET_RANGE`].
+    pub fn schedule(&mut self, note: &Note) -> Result<(), PhysicalError> {
+        phrase::check_notes_finite(std::slice::from_ref(note))?;
+        self.perf.schedule(note, CLARINET_RANGE)
+    }
+
+    fn build(perf: Performer, params: &ClarinetParams, sample_rate: u32) -> Clarinet {
         let sr = f64::from(sample_rate);
         let max_len =
             sr / CLARINET_RANGE.0 * 0.5 * (params.vibrato.depth_cents / 1200.0).exp2() + 8.0;
-        Ok(Clarinet {
-            perf: Performer::new(segs, params.vibrato, sample_rate),
+        Clarinet {
+            perf,
+            gate: Gate::default(),
             bore: FracDelay::new(max_len),
             loss: OnePole::new(BORE_LOSS_POLE, 0.95),
             pressure: params.pressure_range,
@@ -129,7 +155,7 @@ impl Clarinet {
             dc_y: 0.0,
             last: 0.0,
             sr,
-        })
+        }
     }
 
     /// One sample of the waveguide (SPEC-0054 §Clarinet).
@@ -164,7 +190,7 @@ impl Clarinet {
         let out = y - self.dc_x + DC_POLE * self.dc_y;
         self.dc_x = y;
         self.dc_y = out;
-        GAIN * out
+        self.gate.process(GAIN * out, c.effort)
     }
 
     /// Deterministic white noise in `[−1, 1)`: xorshift64* (Vigna 2016).
@@ -176,6 +202,29 @@ impl Clarinet {
         self.rng = x;
         (x.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
     }
+}
+
+/// Rejects the first non-finite parameter.
+fn check_params_finite(params: &ClarinetParams) -> Result<(), PhysicalError> {
+    let mut fields = vec![
+        (params.pressure_range.0, Field::PressureRange),
+        (params.pressure_range.1, Field::PressureRange),
+        (params.noise, Field::Noise),
+    ];
+    fields.extend(phrase::vibrato_fields(&params.vibrato));
+    phrase::check_params_finite(&fields)
+}
+
+/// Rejects the first parameter outside its documented range.
+fn check_param_ranges(params: &ClarinetParams) -> Result<(), PhysicalError> {
+    let (pl, ph) = params.pressure_range;
+    if !(0.0 <= pl && pl <= ph && ph <= 1.5) {
+        return Err(PhysicalError::ParamOutOfRange(Field::PressureRange));
+    }
+    if !(0.0..=1.0).contains(&params.noise) {
+        return Err(PhysicalError::ParamOutOfRange(Field::Noise));
+    }
+    phrase::check_vibrato(&params.vibrato)
 }
 
 /// Pole of the bore's one-pole loss: walls and bell let the upper partials

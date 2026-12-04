@@ -112,6 +112,41 @@ port and are logged by the page; they never throw inside `process`.
   the oscillator voices overlapped, because a monophonic voice rejects
   overlaps.
 
+### Amendments from the implementation (2026-12-04)
+
+1. **`#[unsafe(no_mangle)]`.** Edition 2024 marks unmangled exports as an
+   unsafe attribute (two symbols could collide). There is still no
+   `unsafe` block and no pointer dereference in Rust; each export carries
+   a SAFETY note: every name is `gp_`-prefixed and defined once in a leaf
+   `cdylib`.
+2. **Ring-out gate in `gooz-physical`.** A finished note decays
+   exponentially and would leave tiny non-zero samples for minutes (a
+   contrabass at 41 Hz needs ~50 s to reach `f32` zero). After 4096
+   samples below 10⁻⁹ with no bow or breath, a voice outputs exact zeros
+   until the next note (AC4). It runs in both paths, so AC1 still holds.
+3. **Worklet warm-up.** V8 compiles the module in tiers; measured in Node,
+   the first optimising compile stalls one render call for ~70 ms. The
+   processor renders one silent second in its constructor and offsets
+   note times by that engine time.
+4. **AC3 measured in Node (same V8, same module), not in the worklet.**
+   `performance` is not exposed in `AudioWorkletGlobalScope`. Eight
+   sustained voices over 30 s: mean 267 µs per 128-frame quantum (10 % of
+   the 2.67 ms budget); the rare 1–3 ms outliers fall at random times,
+   not on note onsets (host jitter on a busy machine).
+5. **Secure context.** `AudioWorklet` exists only in secure contexts:
+   `file://` and `https://` qualify, a `data:` page does not. In such a
+   page the demo falls back to its oscillator voices and says so (the
+   in-app preview loads local files as `data:`; the browser smoke run used
+   a localhost server instead).
+6. **AC6 tolerance.** The Fourier view reads a vibrating instrument, so
+   its peak can sit up to the vibrato depth (±15 cents for strings) from
+   the scheduled pitch at any instant; measured: violin 330.3 Hz for 330,
+   strings 219.4 and 220.2 Hz for 220, contrabass 54.8 and 55.0 Hz for 55.
+7. **Two presets.** Orquesta: physical violin melody, strings pad and
+   contrabass (piano keeps the Alberti). New "Cámara": physical clarinet
+   melody, cello Alberti, strings pad and contrabass. Physical voices are
+   offered only in their role.
+
 ## 3. Code outline
 
 ```rust
@@ -173,3 +208,4 @@ None; R-0055 §5 settled at its recommendations on 2026-12-04.
 
 - 2026-12-04 — created as Draft.
 - 2026-12-04 — accepted with R-0055.
+- 2026-12-04 — amended from the implementation (§Amendments).

@@ -2,9 +2,10 @@
 
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
-> **Next action**: Gustavo reviews R-0055 (WASM bridge: requirement +
-> SPEC-0055) and answers its four open questions — notably whether the
-> trench demo moves into this public repo.
+> **Next action**: Gustavo listens to the trench demo with the physical
+> instruments (Orquesta and Cámara presets) and gives the R-0055 verdict;
+> then the implementation PR merges. The demo now lives in
+> `demos/trinchera/` (`build.sh` → `dist/trinchera.html`).
 
 ## Where the project is
 

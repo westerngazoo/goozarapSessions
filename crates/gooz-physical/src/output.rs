@@ -12,6 +12,31 @@ pub(crate) fn soft_clip(x: f64) -> f64 {
     }
 }
 
+/// Below this level a resting voice is considered silent (≈ −180 dBFS).
+const GATE_LEVEL: f64 = 1e-9;
+/// Consecutive quiet samples (with no effort) before the gate closes.
+const GATE_SAMPLES: u32 = 4096;
+
+/// Ring-out gate: once a voice has had no bow or breath and stayed below
+/// [`GATE_LEVEL`] for [`GATE_SAMPLES`] samples, it outputs exact zeros until
+/// the player touches it again. Without it a live voice would emit an
+/// exponentially decaying tail of tiny values for minutes (R-0055 AC4).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Gate {
+    quiet: u32,
+}
+
+impl Gate {
+    pub(crate) fn process(&mut self, y: f64, effort: f64) -> f64 {
+        if effort > 0.0 || y.abs() >= GATE_LEVEL {
+            self.quiet = 0;
+            return y;
+        }
+        self.quiet = self.quiet.saturating_add(1);
+        if self.quiet >= GATE_SAMPLES { 0.0 } else { y }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::soft_clip;

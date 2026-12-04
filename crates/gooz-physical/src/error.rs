@@ -33,6 +33,8 @@ pub enum Field {
     VibratoDepth,
     /// Vibrato onset, in seconds.
     VibratoOnset,
+    /// A live voice's queue capacity.
+    QueueCapacity,
 }
 
 /// Every fallible construction in this crate reports one of these. Nothing is
@@ -91,6 +93,15 @@ pub enum PhysicalError {
     },
     /// An instrument parameter is outside its documented range.
     ParamOutOfRange(Field),
+    /// A live note starts before the voice's current time.
+    Late {
+        /// The note's start, in seconds.
+        start_secs: f64,
+        /// The voice's current time, in seconds.
+        now_secs: f64,
+    },
+    /// A live voice's note queue is full.
+    QueueFull,
 }
 
 impl fmt::Display for PhysicalError {
@@ -135,6 +146,16 @@ impl fmt::Display for PhysicalError {
             PhysicalError::ParamOutOfRange(field) => {
                 write!(f, "{field:?} is outside its accepted range")
             }
+            PhysicalError::Late {
+                start_secs,
+                now_secs,
+            } => {
+                write!(
+                    f,
+                    "note starts at {start_secs} s, before the voice's {now_secs} s"
+                )
+            }
+            PhysicalError::QueueFull => f.write_str("the voice's note queue is full"),
         }
     }
 }
