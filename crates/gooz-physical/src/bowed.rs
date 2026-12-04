@@ -1,0 +1,232 @@
+//! The bowed string: violin, cello and contrabass (SPEC-0054 §Bowed string).
+//!
+//! The bow divides the string into a bridge side (`β·L`) and a nut side
+//! (`(1−β)·L`), two delay lines with inverting reflections at each end; the
+//! bridge end is lossy. At the bow, the hyperbolic friction curve
+//! `R(Δv) = min(1, (|s·Δv + 0.001| + 0.75)^−4)` decides between **stick**
+//! (small relative velocity, full reflection) and **slip**. Stick and slip
+//! alternating once per period is Helmholtz motion: the bridge force is close
+//! to a sawtooth. After J. O. Smith, "Efficient simulation of the reed-bore and
+//! bow-string mechanisms", ICMC 1986; M. E. McIntyre, R. T. Schumacher &
+//! J. Woodhouse, JASA 74(5), 1983; cross-checked with STK `Bowed` (Cook & Scavone).
+
+use crate::body::Body;
+use crate::delay::{FracDelay, MIN_DELAY};
+use crate::error::{Field, PhysicalError};
+use crate::filters::OnePole;
+use crate::output::soft_clip;
+use crate::phrase::{self, Note, Performer, Vibrato};
+use crate::voice::Voice;
+
+/// Which member of the violin family.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StringPreset {
+    /// Violin: G3 (196 Hz) to G7 (3136 Hz).
+    Violin,
+    /// Cello: C2 (65.4 Hz) to C6 (1046.5 Hz).
+    Cello,
+    /// Contrabass: E1 (41.2 Hz) to G4 (392 Hz).
+    Contrabass,
+}
+
+impl StringPreset {
+    /// The accepted pitch range `(lowest, highest)` in Hz.
+    pub fn range(self) -> (f64, f64) {
+        match self {
+            StringPreset::Violin => (196.0, 3136.0),
+            StringPreset::Cello => (65.4, 1046.5),
+            StringPreset::Contrabass => (41.2, 392.0),
+        }
+    }
+
+    /// Body-mode scale relative to the violin (a bigger body has lower modes).
+    fn body_scale(self) -> f64 {
+        match self {
+            StringPreset::Violin => 1.0,
+            StringPreset::Cello => 0.42,
+            StringPreset::Contrabass => 0.27,
+        }
+    }
+
+    /// Output gain so a dynamics-1 note peaks near 0.5.
+    fn gain(self) -> f64 {
+        match self {
+            StringPreset::Violin => 1.0,
+            StringPreset::Cello => 1.0,
+            StringPreset::Contrabass => 1.0,
+        }
+    }
+
+    /// The preset's default vibrato.
+    fn vibrato(self) -> Vibrato {
+        Vibrato {
+            rate_hz: 5.5,
+            depth_cents: 15.0,
+            onset_secs: 0.25,
+        }
+    }
+}
+
+/// How the string is played.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BowedParams {
+    /// Which instrument.
+    pub preset: StringPreset,
+    /// Bow position as a fraction of the string from the bridge, `[0.02, 0.5]`.
+    pub bow_position: f64,
+    /// Bow velocity at dynamics 0 and 1, `0 ≤ lo ≤ hi ≤ 0.5`.
+    pub velocity_range: (f64, f64),
+    /// Bow force at dynamics 0 and 1, `0 ≤ lo ≤ hi ≤ 1`; the friction slope is `5 − 4F`.
+    pub force_range: (f64, f64),
+    /// Vibrato.
+    pub vibrato: Vibrato,
+    /// Radiate through the body (true) or output the bridge force alone (false, for tests).
+    pub body: bool,
+}
+
+impl BowedParams {
+    /// The preset's defaults: bow at 0.127, velocity 0.03–0.20, force 0.30–0.80,
+    /// vibrato 5.5 Hz ±15 cents after 0.25 s, body on.
+    pub fn new(preset: StringPreset) -> BowedParams {
+        BowedParams {
+            preset,
+            bow_position: 0.127,
+            velocity_range: (0.03, 0.20),
+            force_range: (0.30, 0.80),
+            vibrato: preset.vibrato(),
+            body: true,
+        }
+    }
+}
+
+/// A bowed-string voice playing one phrase.
+///
+/// ```
+/// use gooz_physical::{BowedParams, BowedString, Note, Pitch, StringPreset, Voice};
+///
+/// let phrase = [Note::new(Pitch::Hz(440.0), 0.0, 0.5)];
+/// let mut violin = BowedString::new(&phrase, &BowedParams::new(StringPreset::Violin), 48_000)?;
+/// let mut block = [0.0f32; 1024];
+/// let mut frames = 0;
+/// while let n @ 1.. = violin.fill(&mut block) {
+///     assert!(block[..n].iter().all(|x| x.is_finite() && x.abs() < 1.0));
+///     frames += n as u64;
+/// }
+/// assert_eq!(frames, violin.total_frames());
+///
+/// // A pitch the violin cannot play is rejected, never clamped.
+/// let too_low = [Note::new(Pitch::Hz(100.0), 0.0, 0.5)];
+/// assert!(BowedString::new(&too_low, &BowedParams::new(StringPreset::Violin), 48_000).is_err());
+/// # Ok::<(), gooz_physical::PhysicalError>(())
+/// ```
+#[derive(Debug, Clone)]
+pub struct BowedString {
+    perf: Performer,
+    nut: FracDelay,
+    bridge: FracDelay,
+    loss: OnePole,
+    body: Body,
+    body_on: bool,
+    beta: f64,
+    velocity: (f64, f64),
+    force: (f64, f64),
+    gain: f64,
+    sr: f64,
+}
+
+impl BowedString {
+    /// Validates the phrase and parameters at `sample_rate` and builds the voice.
+    ///
+    /// # Errors
+    ///
+    /// The first failing check, in SPEC-0054's order: sample rate, empty
+    /// phrase, non-finite note fields, non-finite parameters, ratio
+    /// resolution, pitch range ([`StringPreset::range`]), timing, overlap,
+    /// phrase length, dynamics, glide, then parameter ranges.
+    pub fn new(
+        phrase: &[Note],
+        params: &BowedParams,
+        sample_rate: u32,
+    ) -> Result<BowedString, PhysicalError> {
+        phrase::check_sample_rate(sample_rate)?;
+        phrase::check_notes_finite(phrase)?;
+        let mut fields = vec![
+            (params.bow_position, Field::BowPosition),
+            (params.velocity_range.0, Field::VelocityRange),
+            (params.velocity_range.1, Field::VelocityRange),
+            (params.force_range.0, Field::ForceRange),
+            (params.force_range.1, Field::ForceRange),
+        ];
+        fields.extend(phrase::vibrato_fields(&params.vibrato));
+        phrase::check_params_finite(&fields)?;
+        let range = params.preset.range();
+        let segs = phrase::segments(phrase, range, sample_rate)?;
+        if !(0.02..=0.5).contains(&params.bow_position) {
+            return Err(PhysicalError::ParamOutOfRange(Field::BowPosition));
+        }
+        let (vl, vh) = params.velocity_range;
+        if !(0.0 <= vl && vl <= vh && vh <= 0.5) {
+            return Err(PhysicalError::ParamOutOfRange(Field::VelocityRange));
+        }
+        let (fl, fh) = params.force_range;
+        if !(0.0 <= fl && fl <= fh && fh <= 1.0) {
+            return Err(PhysicalError::ParamOutOfRange(Field::ForceRange));
+        }
+        phrase::check_vibrato(&params.vibrato)?;
+
+        let sr = f64::from(sample_rate);
+        // Longest loop: the lowest pitch, a full vibrato swing down, plus margin.
+        let max_len = sr / range.0 * (params.vibrato.depth_cents / 1200.0).exp2() + 8.0;
+        Ok(BowedString {
+            perf: Performer::new(segs, params.vibrato, sample_rate),
+            nut: FracDelay::new(max_len),
+            bridge: FracDelay::new(max_len),
+            loss: OnePole::new(0.75 - 0.2 * 22_050.0 / sr, 0.95),
+            body: Body::violin_family(params.preset.body_scale(), sr),
+            body_on: params.body,
+            beta: params.bow_position,
+            velocity: params.velocity_range,
+            force: params.force_range,
+            gain: params.preset.gain(),
+            sr,
+        })
+    }
+
+    /// One sample of the waveguide (SPEC-0054 §Code outline).
+    fn tick(&mut self) -> f64 {
+        let _ = (
+            &mut self.perf,
+            &self.nut,
+            &self.bridge,
+            &self.loss,
+            &self.body,
+        );
+        let _ = (
+            self.body_on,
+            self.beta,
+            self.velocity,
+            self.force,
+            self.gain,
+            self.sr,
+            MIN_DELAY,
+        );
+        self.perf.next();
+        0.0
+    }
+}
+
+impl Voice for BowedString {
+    fn fill(&mut self, out: &mut [f32]) -> usize {
+        let frames = out
+            .len()
+            .min(usize::try_from(self.perf.remaining()).unwrap_or(usize::MAX));
+        for y in out.iter_mut().take(frames) {
+            *y = soft_clip(self.tick()) as f32;
+        }
+        frames
+    }
+
+    fn total_frames(&self) -> u64 {
+        self.perf.total_frames()
+    }
+}

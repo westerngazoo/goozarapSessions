@@ -788,6 +788,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "gooz-physical"
+version = "0.1.0"
+dependencies = [
+ "gooz-ratio",
+ "gooz-session",
+ "rustfft",
+]
+
+[[package]]
 name = "gooz-ratio"
 version = "0.1.0"
 
