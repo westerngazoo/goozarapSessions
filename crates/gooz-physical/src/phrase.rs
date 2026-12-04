@@ -103,9 +103,69 @@ pub(crate) struct Segment {
     glide: u64,
     /// This note starts right where the previous one ends: keep playing through.
     legato: bool,
-    /// Lift the bow (or stop blowing) at this note's end: the next note is not legato.
-    release_at_end: bool,
 }
+
+impl Segment {
+    const EMPTY: Segment = Segment {
+        start: 0,
+        end: 0,
+        hz: 440.0,
+        dynamics: 0.0,
+        glide: 0,
+        legato: false,
+    };
+}
+
+/// A fixed-capacity ring of upcoming segments: allocated once, so queueing
+/// and playing notes never allocate (R-0055 AC3).
+#[derive(Debug, Clone)]
+pub(crate) struct NoteQueue {
+    buf: Vec<Segment>,
+    head: usize,
+    len: usize,
+}
+
+impl NoteQueue {
+    pub(crate) fn new(capacity: usize) -> NoteQueue {
+        NoteQueue {
+            buf: vec![Segment::EMPTY; capacity.max(1)],
+            head: 0,
+            len: 0,
+        }
+    }
+
+    fn push(&mut self, seg: Segment) -> Result<(), PhysicalError> {
+        if self.len == self.buf.len() {
+            return Err(PhysicalError::QueueFull);
+        }
+        let i = (self.head + self.len) % self.buf.len();
+        self.buf[i] = seg;
+        self.len += 1;
+        Ok(())
+    }
+
+    fn front(&self) -> Option<Segment> {
+        (self.len > 0).then(|| self.buf[self.head])
+    }
+
+    fn pop(&mut self) -> Option<Segment> {
+        let seg = self.front()?;
+        self.head = (self.head + 1) % self.buf.len();
+        self.len -= 1;
+        Some(seg)
+    }
+}
+
+/// Resolves a note's pitch to Hz.
+fn resolve(n: &Note) -> Result<f64, PhysicalError> {
+    match n.pitch {
+        Pitch::Hz(f) => Ok(f),
+        Pitch::Ratio { ratio, root_hz } => ratio.to_hz(root_hz).map_err(PhysicalError::Ratio),
+    }
+}
+
+/// Most notes a live voice may hold queued.
+pub const MAX_QUEUE: usize = 4096;
 
 /// Rejects a sample rate of 0 or above [`MAX_SAMPLE_RATE`].
 pub(crate) fn check_sample_rate(sample_rate: u32) -> Result<(), PhysicalError> {
@@ -184,12 +244,7 @@ pub(crate) fn segments(
     let sr = f64::from(sample_rate);
     let mut hz = Vec::with_capacity(phrase.len());
     for (i, n) in phrase.iter().enumerate() {
-        let f = match n.pitch {
-            Pitch::Hz(f) => f,
-            Pitch::Ratio { ratio, root_hz } => {
-                ratio.to_hz(root_hz).map_err(PhysicalError::Ratio)?
-            }
-        };
+        let f = resolve(n)?;
         if !(lo..=hi).contains(&f) {
             return Err(PhysicalError::PitchOutOfRange {
                 note: i,
@@ -233,7 +288,7 @@ pub(crate) fn segments(
     }
 
     let frames = |secs: f64| (secs * sr).round() as u64; // bounded: ≤ 3600 s × 192 kHz
-    let mut segs: Vec<Segment> = phrase
+    let segs: Vec<Segment> = phrase
         .iter()
         .zip(&hz)
         .enumerate()
@@ -249,15 +304,9 @@ pub(crate) fn segments(
                 dynamics: n.dynamics,
                 glide: frames(n.glide_secs.max(FINGER_SECS)),
                 legato,
-                release_at_end: true,
             }
         })
         .collect();
-    for i in 1..segs.len() {
-        if segs[i].legato {
-            segs[i - 1].release_at_end = false;
-        }
-    }
     Ok(segs)
 }
 
@@ -274,14 +323,17 @@ pub(crate) struct Controls {
     pub onset: bool,
 }
 
-/// Walks a phrase one sample at a time. Allocation-free after construction.
+/// Walks queued notes one sample at a time. A phrase is a pre-filled queue
+/// with a finite length; a live voice starts empty, never ends, and receives
+/// notes through [`Performer::schedule`] (SPEC-0055). Allocation-free after
+/// construction.
 #[derive(Debug, Clone)]
 pub(crate) struct Performer {
-    segs: Vec<Segment>,
-    /// Index of the next segment to start.
-    next_seg: usize,
+    queue: NoteQueue,
     /// The segment currently sounding (or just released).
-    cur: Option<usize>,
+    cur: Option<Segment>,
+    /// End of the last queued note, in seconds (overlap and legato checks).
+    last_end_secs: Option<f64>,
     sr: f64,
     n: u64,
     total: u64,
@@ -302,18 +354,30 @@ pub(crate) struct Performer {
 }
 
 impl Performer {
-    /// Builds a performer for validated segments.
+    /// Builds a performer for a validated phrase: a queue holding exactly its notes.
     pub(crate) fn new(segs: Vec<Segment>, vibrato: Vibrato, sample_rate: u32) -> Performer {
         let sr = f64::from(sample_rate);
         let last_end = segs.iter().map(|s| s.end).max().unwrap_or(0);
-        let first_hz = segs.first().map_or(440.0, |s| s.hz);
+        let mut p = Performer::live(segs.len(), vibrato, sample_rate);
+        for seg in segs {
+            // Cannot fail: the queue was sized to the phrase.
+            let _ = p.queue.push(seg);
+        }
+        p.total = last_end + (TAIL_SECS * sr).round() as u64;
+        p
+    }
+
+    /// An empty performer that never ends, holding up to `capacity` queued notes.
+    pub(crate) fn live(capacity: usize, vibrato: Vibrato, sample_rate: u32) -> Performer {
+        let sr = f64::from(sample_rate);
+        let first_hz: f64 = 440.0;
         Performer {
-            segs,
-            next_seg: 0,
+            queue: NoteQueue::new(capacity),
             cur: None,
+            last_end_secs: None,
             sr,
             n: 0,
-            total: last_end + (TAIL_SECS * sr).round() as u64,
+            total: u64::MAX,
             log_f: first_hz.ln(),
             glide_from: first_hz.ln(),
             glide_to: first_hz.ln(),
@@ -341,12 +405,68 @@ impl Performer {
         self.total - self.n
     }
 
+    /// Queues one note on a live performer. The note's fields must already be
+    /// known finite. Checks, in order: ratio, range `[lo, hi]`, timing,
+    /// dynamics, glide, overlap with the last queued note, lateness (it must
+    /// not start before the current sample), queue space. Nothing changes on
+    /// error.
+    pub(crate) fn schedule(&mut self, n: &Note, (lo, hi): (f64, f64)) -> Result<(), PhysicalError> {
+        let hz = resolve(n)?;
+        if !(lo..=hi).contains(&hz) {
+            return Err(PhysicalError::PitchOutOfRange {
+                note: 0,
+                hz,
+                lo,
+                hi,
+            });
+        }
+        if n.start_secs < 0.0 || n.duration_secs <= 0.0 {
+            return Err(PhysicalError::BadTiming { note: 0 });
+        }
+        if !(0.0..=1.0).contains(&n.dynamics) {
+            return Err(PhysicalError::DynamicsOutOfRange {
+                note: 0,
+                value: n.dynamics,
+            });
+        }
+        if n.glide_secs < 0.0 || n.glide_secs > n.duration_secs {
+            return Err(PhysicalError::GlideTooLong { note: 0 });
+        }
+        if let Some(prev_end) = self.last_end_secs
+            && n.start_secs < prev_end - 1e-9
+        {
+            return Err(PhysicalError::Overlap { note: 0 });
+        }
+        let frames = |secs: f64| (secs * self.sr).round() as u64;
+        let start = frames(n.start_secs);
+        if start < self.n {
+            return Err(PhysicalError::Late {
+                start_secs: n.start_secs,
+                now_secs: self.n as f64 / self.sr,
+            });
+        }
+        let legato = self
+            .last_end_secs
+            .is_some_and(|prev_end| n.start_secs - prev_end <= LEGATO_SECS);
+        self.queue.push(Segment {
+            start,
+            end: frames(n.start_secs + n.duration_secs),
+            hz,
+            dynamics: n.dynamics,
+            glide: frames(n.glide_secs.max(FINGER_SECS)),
+            legato,
+        })?;
+        self.last_end_secs = Some(n.start_secs + n.duration_secs);
+        Ok(())
+    }
+
     /// Advances one sample and returns its controls.
     pub(crate) fn next(&mut self) -> Controls {
         let mut onset = false;
-        if let Some(seg) = self.segs.get(self.next_seg).copied()
+        if let Some(seg) = self.queue.front()
             && self.n >= seg.start
         {
+            self.queue.pop();
             let target = seg.hz.ln();
             if self.cur.is_none() {
                 self.log_f = target;
@@ -366,12 +486,13 @@ impl Performer {
                 onset = true;
             }
             self.dynamics_target = seg.dynamics;
-            self.cur = Some(self.next_seg);
-            self.next_seg += 1;
+            self.cur = Some(seg);
         }
-        if let Some(c) = self.cur {
-            let seg = self.segs[c];
-            if self.n == seg.end && seg.release_at_end {
+        if let Some(seg) = self.cur {
+            // Lift the bow at the end unless a legato successor is already queued:
+            // decided now, from what is queued now (SPEC-0055 §Live voices).
+            let successor_legato = self.queue.front().is_some_and(|next| next.legato);
+            if self.n == seg.end && !successor_legato {
                 self.effort_target = 0.0;
                 self.effort_step = -self.effort / (RELEASE_SECS * self.sr);
             }

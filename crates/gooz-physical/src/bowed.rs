@@ -14,8 +14,8 @@ use crate::body::Body;
 use crate::delay::{FracDelay, MIN_DELAY};
 use crate::error::{Field, PhysicalError};
 use crate::filters::LinearPhase3;
-use crate::output::soft_clip;
-use crate::phrase::{self, Note, Performer, Vibrato};
+use crate::output::{Gate, soft_clip};
+use crate::phrase::{self, MAX_QUEUE, Note, Performer, Vibrato};
 use crate::voice::Voice;
 
 /// Which member of the violin family.
@@ -122,6 +122,7 @@ impl BowedParams {
 #[derive(Debug, Clone)]
 pub struct BowedString {
     perf: Performer,
+    gate: Gate,
     nut: FracDelay,
     bridge: FracDelay,
     loss: LinearPhase3,
@@ -131,6 +132,7 @@ pub struct BowedString {
     velocity: (f64, f64),
     force: (f64, f64),
     gain: f64,
+    range: (f64, f64),
     sr: f64,
     rng: u64,
 }
@@ -151,35 +153,58 @@ impl BowedString {
     ) -> Result<BowedString, PhysicalError> {
         phrase::check_sample_rate(sample_rate)?;
         phrase::check_notes_finite(phrase)?;
-        let mut fields = vec![
-            (params.bow_position, Field::BowPosition),
-            (params.velocity_range.0, Field::VelocityRange),
-            (params.velocity_range.1, Field::VelocityRange),
-            (params.force_range.0, Field::ForceRange),
-            (params.force_range.1, Field::ForceRange),
-        ];
-        fields.extend(phrase::vibrato_fields(&params.vibrato));
-        phrase::check_params_finite(&fields)?;
-        let range = params.preset.range();
-        let segs = phrase::segments(phrase, range, sample_rate)?;
-        if !(0.02..=0.5).contains(&params.bow_position) {
-            return Err(PhysicalError::ParamOutOfRange(Field::BowPosition));
-        }
-        let (vl, vh) = params.velocity_range;
-        if !(0.0 <= vl && vl <= vh && vh <= 0.5) {
-            return Err(PhysicalError::ParamOutOfRange(Field::VelocityRange));
-        }
-        let (fl, fh) = params.force_range;
-        if !(0.0 <= fl && fl <= fh && fh <= 1.0) {
-            return Err(PhysicalError::ParamOutOfRange(Field::ForceRange));
-        }
-        phrase::check_vibrato(&params.vibrato)?;
+        check_params_finite(params)?;
+        let segs = phrase::segments(phrase, params.preset.range(), sample_rate)?;
+        check_param_ranges(params)?;
+        let perf = Performer::new(segs, params.vibrato, sample_rate);
+        Ok(BowedString::build(perf, params, sample_rate))
+    }
 
+    /// An empty voice that plays forever: notes arrive with [`BowedString::schedule`]
+    /// (R-0055, the browser's live path). Holds up to `capacity` queued notes.
+    ///
+    /// # Errors
+    ///
+    /// [`PhysicalError::InvalidSampleRate`], a non-finite or out-of-range
+    /// parameter, or a `capacity` outside `1..=`[`crate::MAX_QUEUE`]
+    /// (`ParamOutOfRange(Field::QueueCapacity)`).
+    pub fn live(
+        params: &BowedParams,
+        sample_rate: u32,
+        capacity: usize,
+    ) -> Result<BowedString, PhysicalError> {
+        phrase::check_sample_rate(sample_rate)?;
+        check_params_finite(params)?;
+        check_param_ranges(params)?;
+        if !(1..=MAX_QUEUE).contains(&capacity) {
+            return Err(PhysicalError::ParamOutOfRange(Field::QueueCapacity));
+        }
+        let perf = Performer::live(capacity, params.vibrato, sample_rate);
+        Ok(BowedString::build(perf, params, sample_rate))
+    }
+
+    /// Queues one note on a live voice (times in seconds since the voice
+    /// started). Never allocates; a rejected note changes nothing.
+    ///
+    /// # Errors
+    ///
+    /// In order: a non-finite field, the ratio, the pitch range, timing,
+    /// dynamics, glide, [`PhysicalError::Overlap`] with the last queued note,
+    /// [`PhysicalError::Late`] if it starts before the voice's current time,
+    /// [`PhysicalError::QueueFull`]. Note indices in errors are 0.
+    pub fn schedule(&mut self, note: &Note) -> Result<(), PhysicalError> {
+        phrase::check_notes_finite(std::slice::from_ref(note))?;
+        self.perf.schedule(note, self.range)
+    }
+
+    fn build(perf: Performer, params: &BowedParams, sample_rate: u32) -> BowedString {
         let sr = f64::from(sample_rate);
+        let range = params.preset.range();
         // Longest loop: the lowest pitch, a full vibrato swing down, plus margin.
         let max_len = sr / range.0 * (params.vibrato.depth_cents / 1200.0).exp2() + 8.0;
-        Ok(BowedString {
-            perf: Performer::new(segs, params.vibrato, sample_rate),
+        BowedString {
+            perf,
+            gate: Gate::default(),
             nut: FracDelay::new(max_len),
             bridge: FracDelay::new(max_len),
             loss: LinearPhase3::new(LOSS_B_SOFT, LOSS_G),
@@ -189,9 +214,10 @@ impl BowedString {
             velocity: params.velocity_range,
             force: params.force_range,
             gain: params.preset.gain(),
+            range,
             sr,
             rng: 0x9E37_79B9_7F4A_7C15,
-        })
+        }
     }
 
     /// One sample of the waveguide (SPEC-0054 §Code outline).
@@ -227,7 +253,7 @@ impl BowedString {
         } else {
             bridge_out
         };
-        self.gain * y
+        self.gate.process(self.gain * y, c.effort)
     }
 }
 
@@ -238,6 +264,35 @@ impl BowedString {
 /// raises the violin's spectral centroid by about 25 % while Helmholtz motion
 /// holds at every dynamic).
 const ROSIN: f64 = 0.3;
+
+/// Rejects the first non-finite parameter.
+fn check_params_finite(params: &BowedParams) -> Result<(), PhysicalError> {
+    let mut fields = vec![
+        (params.bow_position, Field::BowPosition),
+        (params.velocity_range.0, Field::VelocityRange),
+        (params.velocity_range.1, Field::VelocityRange),
+        (params.force_range.0, Field::ForceRange),
+        (params.force_range.1, Field::ForceRange),
+    ];
+    fields.extend(phrase::vibrato_fields(&params.vibrato));
+    phrase::check_params_finite(&fields)
+}
+
+/// Rejects the first parameter outside its documented range.
+fn check_param_ranges(params: &BowedParams) -> Result<(), PhysicalError> {
+    if !(0.02..=0.5).contains(&params.bow_position) {
+        return Err(PhysicalError::ParamOutOfRange(Field::BowPosition));
+    }
+    let (vl, vh) = params.velocity_range;
+    if !(0.0 <= vl && vl <= vh && vh <= 0.5) {
+        return Err(PhysicalError::ParamOutOfRange(Field::VelocityRange));
+    }
+    let (fl, fh) = params.force_range;
+    if !(0.0 <= fl && fl <= fh && fh <= 1.0) {
+        return Err(PhysicalError::ParamOutOfRange(Field::ForceRange));
+    }
+    phrase::check_vibrato(&params.vibrato)
+}
 
 /// Loop gain of the string's loss filter per round trip.
 const LOSS_G: f64 = 0.95;

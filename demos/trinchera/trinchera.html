@@ -1,0 +1,1069 @@
+<meta charset="utf-8">
+<title>Trinchera 2049</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a film frame on top, a field-radio control strip under it. Single dark look on purpose: it is night in a trench. */
+:root {
+  color-scheme: dark;
+  --bg: #0d0f0e;
+  --panel: #161a17;
+  --line: #2a302b;
+  --fg: #d9d4c7;
+  --muted: #8f8a7c;
+  --lamp: #e8a23a;
+  --threat: #e0463a;
+  --cold: #6fc3c9;
+  --display: "Special Elite", "Courier New", monospace;
+  --body: "Inter", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+header { display: grid; gap: 4px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 4vw, 40px); margin: 0; letter-spacing: 0.02em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0; max-width: 70ch; }
+.frame { position: relative; border: 1px solid var(--line); background: #000; aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; }
+.start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 6, 5, 0.55); }
+.start button { font-family: var(--display); font-size: 20px; color: var(--bg); background: var(--lamp); border: 0; padding: 14px 26px; cursor: pointer; }
+.start p { margin: 10px 0 0; text-align: center; color: var(--fg); font-size: 13px; }
+.start[hidden] { display: none !important; }
+.hud { position: absolute; left: 12px; bottom: 10px; right: 12px; display: flex; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 12px; color: var(--fg); text-shadow: 0 1px 2px #000; pointer-events: none; flex-wrap: wrap; }
+.panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.box { background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.box h2 { font-family: var(--display); font-weight: 400; font-size: 17px; margin: 0; }
+.row { display: grid; grid-template-columns: 9.5em 1fr 3.2em; align-items: center; gap: 10px; font-size: 13px; }
+.row output { font-family: var(--mono); text-align: right; color: var(--muted); }
+input[type=range] { width: 100%; accent-color: var(--lamp); }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.mono { font-family: var(--mono); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; min-height: 7.5em; }
+.log li { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+.log li.arrived { color: var(--threat); }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+button.ctl { font-family: var(--body); font-size: 13px; background: transparent; color: var(--fg); border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; }
+#scope { display: block; width: 100%; height: auto; background: #090b0a; border: 1px solid var(--line); }
+.roles { display: grid; gap: 6px; }
+.irow { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; gap: 10px; font-size: 13px; }
+select { font: inherit; font-size: 13px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 5px 6px; min-width: 0; }
+select:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.seg { display: flex; border: 1px solid var(--line); }
+.seg label { flex: 1; text-align: center; padding: 6px 8px; font-size: 13px; cursor: pointer; color: var(--muted); position: relative; }
+.seg label + label { border-left: 1px solid var(--line); }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label:has(input:checked) { background: var(--lamp); color: var(--bg); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--lamp); outline-offset: 2px; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Trinchera, invierno de 2049</h1>
+    <p class="sub">Después de la singularidad. Afuera, las máquinas avanzan. Adentro, un gramófono toca la <em>Sinfonía blues n.º 1</em>, en el estilo de un clon maligno de Mozart y Hendrix. Todo lo que oyes se calcula en vivo: nada es una grabación.</p>
+  </header>
+
+  <div class="frame">
+    <canvas id="scene" width="1280" height="720" aria-label="Vista desde una trinchera de noche: lámpara y gramófono adentro, explosiones y máquinas en el horizonte"></canvas>
+    <div class="start" id="start">
+      <div>
+        <button id="enter" type="button">Entrar a la trinchera</button>
+        <p>Mejor con audífonos. Empieza bajo y sube poco a poco.</p>
+      </div>
+    </div>
+    <div class="hud" aria-live="off"><span id="hudMusic">—</span><span id="hudOut">—</span></div>
+  </div>
+
+  <section class="box" aria-labelledby="h-scope">
+    <h2 id="h-scope">La banda en Fourier</h2>
+    <p class="note">Una fila por papel. A la izquierda, la onda; a la derecha, su espectro en escala logarítmica de 40 Hz a 8 kHz, con la frecuencia más fuerte marcada. Cambia un instrumento y mira cómo cambian sus armónicos: el seno es una sola raya, la sierra es un peine completo, la cuadrada solo tiene los dientes impares.</p>
+    <canvas id="scope" width="1280" height="440" aria-label="Onda y espectro en vivo de cada papel de la banda"></canvas>
+  </section>
+
+  <div class="panel">
+    <section class="box" aria-labelledby="h-mix">
+      <h2 id="h-mix">Mezcla</h2>
+      <div class="row"><label for="vMusic">Gramófono</label><input id="vMusic" type="range" min="0" max="1" step="0.01" value="0.7"><output id="oMusic">70%</output></div>
+      <div class="row"><label for="vChaos">Caos exterior</label><input id="vChaos" type="range" min="0" max="1" step="0.01" value="0.55"><output id="oChaos">55%</output></div>
+      <div class="row"><label for="vWall">Grosor del parapeto</label><input id="vWall" type="range" min="0" max="1" step="0.01" value="0.6"><output id="oWall">60%</output></div>
+      <div class="seg" role="radiogroup" aria-label="Ruido de fondo">
+        <label><input type="radio" name="noise" value="off" checked> Sin ruido</label>
+        <label><input type="radio" name="noise" value="white"> Blanco</label>
+        <label><input type="radio" name="noise" value="pink"> Rosa</label>
+        <label><input type="radio" name="noise" value="brown"> Café</label>
+      </div>
+      <div class="row"><label for="vNoise">Nivel del ruido</label><input id="vNoise" type="range" min="0" max="1" step="0.01" value="0.35"><output id="oNoise">35%</output></div>
+      <label class="toggle"><input id="bin" type="checkbox"> Capa binaural 220 Hz · pulso 6 Hz (R-0044)</label>
+      <button class="ctl" id="pause" type="button">Pausar</button>
+    </section>
+    <section class="box" aria-labelledby="h-out">
+      <h2 id="h-out">Afuera</h2>
+      <p class="note">Primero ves el destello; el sonido llega después, a 343 m/s. El parapeto se come los agudos: por eso afuera suena lejos y opaco, y adentro cerca y nítido.</p>
+      <ul class="log" id="log"></ul>
+    </section>
+    <section class="box" aria-labelledby="h-music">
+      <h2 id="h-music">Lo que suena</h2>
+      <p class="mono" id="musicInfo">Escala blues de límite 7: 1:1 · 7:6 · 4:3 · 7:5 · 3:2 · 7:4 · 2:1</p>
+      <p class="mono" id="chordInfo">Acorde 4:5:6:7 (séptima armónica)</p>
+      <p class="note">Bajo de Alberti y frases de ocho compases (Mozart), con bends entre razones y distorsión (Hendrix). La cadencia final no descansa en la tónica: cae en 7:4.</p>
+    </section>
+    <section class="box" aria-labelledby="h-rec">
+      <h2 id="h-rec">Grabar video</h2>
+      <div class="irow"><label for="recMin">Duración</label><select id="recMin">
+        <option value="1">1 min (prueba)</option><option value="10">10 min</option><option value="30">30 min</option><option value="60" selected>1 hora</option><option value="120">2 horas</option>
+      </select></div>
+      <label class="toggle"><input id="recScope" type="checkbox" checked> Incluir la vista de Fourier</label>
+      <button class="ctl" id="recBtn" type="button">Grabar</button>
+      <p class="note" id="recInfo">Graba en tiempo real: una hora tarda una hora. Deja esta pestaña abierta. Al terminar se descarga el archivo en 1080p, listo para subir.</p>
+    </section>
+    <section class="box" aria-labelledby="h-inst">
+      <h2 id="h-inst">Instrumentos</h2>
+      <div class="seg" role="radiogroup" aria-label="Juego de instrumentos">
+        <label><input type="radio" name="preset" value="orquesta" checked> Orquesta</label>
+        <label><input type="radio" name="preset" value="camara"> Cámara</label>
+        <label><input type="radio" name="preset" value="espacio"> Espacio</label>
+        <label><input type="radio" name="preset" value="chip"> 8 bits</label>
+      </div>
+      <div id="roles" class="roles"></div>
+      <label class="toggle"><input id="orch" type="checkbox"> La melodía cambia de instrumento cada 4 compases</label>
+      <p class="note" id="instInfo"></p>
+      <p class="note" id="physInfo">Los instrumentos físicos se cargan al entrar.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("scene"), g = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, HORIZON = H * 0.52;
+  const SOUND_SPEED = 343;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const rand = rng(2049);
+
+  let ctx = null, limiterNode = null, running = false, noiseGain, noiseNodes = [], outSend, wallLPv, skyBus, wowLfo, wowDepth, master, musicBus, duckGain, hallIn, gramHP, gramLP, gramHonk, pianoWave, gramGain, outside, wallLP, fieldVerb, roomVerb, binGain, noiseBuf;
+  const visual = [];
+  const log = [];
+
+  function makeNoise(seconds) {
+    const b = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate), d = b.getChannelData(0), r = rng(7);
+    for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
+    return b;
+  }
+  /* Reverb impulse: exponential decay exp(−6.9 t / RT) (−60 dB at RT), highs damped as it decays,
+     10 ms fade-in, optional early reflections [ms, dB]. Prior art: Moorer, "About this reverberation business" (1979). */
+  function makeVerb(rt, opts = {}) {
+    const sr = ctx.sampleRate, len = Math.floor(sr * rt * 1.1), b = ctx.createBuffer(2, len, sr), r = rng(opts.seed || 11);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c); let y = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr; y += (0.9 - 0.75 * Math.min(1, t / rt)) * ((r() * 2 - 1) - y);
+        d[i] = y * Math.exp(-6.9 * t / rt) * Math.min(1, t / 0.01);
+      }
+      for (const [ms, db] of opts.early || []) { const i = Math.floor(sr * (ms + c * 0.7) / 1000); if (i < len) d[i] += Math.pow(10, db / 20) * (c ? -1 : 1); }
+    }
+    const v = ctx.createConvolver(); v.buffer = b; return v;
+  }
+  function shaper(amount) {
+    const s = ctx.createWaveShaper(), n = 1024, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; curve[i] = Math.tanh(amount * x) / Math.tanh(amount); }
+    s.curve = curve; s.oversample = "4x"; return s; /* 4x: tanh on saws aliases into 2–5 kHz otherwise */
+  }
+  function filt(type, freq, q) { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q; return f; }
+  function gain(v) { const x = ctx.createGain(); x.gain.value = v; return x; }
+
+  const MASTER = 0.6;
+  function buildGraph() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    noiseBuf = makeNoise(3);
+    const limiter = limiterNode = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -6; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.15;
+    master = gain(0); master.connect(limiter); limiter.connect(ctx.destination);
+    master.gain.setTargetAtTime(MASTER, ctx.currentTime, 1.5);
+
+    /* The trench: earth and timber, short and dark, with close early reflections. */
+    roomVerb = makeVerb(0.4, { seed: 21, early: [[7, -10], [11, -12], [17, -15], [23, -18]] });
+    const roomLP = filt("lowpass", 3500), roomWet = gain(0.3); roomVerb.connect(roomLP); roomLP.connect(roomWet); roomWet.connect(master);
+
+    musicBus = gain(1);
+    const hp = gramHP = filt("highpass", 260), lp = gramLP = filt("lowpass", 3400), honk = gramHonk = filt("peaking", 1500, 1.2); honk.gain.value = 5;
+    gramGain = gain(0.7);
+    const sh = shaper(1.6), wow = ctx.createDelay(0.05); wow.delayTime.value = 0.005;
+    /* Wow: the platter's speed wobbles once per revolution, a few cents of pitch. */
+    wowLfo = ctx.createOscillator(); wowLfo.frequency.value = 0.55; wowDepth = gain(0.0005); wowLfo.connect(wowDepth); wowDepth.connect(wow.delayTime); wowLfo.start();
+    musicBus.connect(wow); wow.connect(sh); sh.connect(hp); hp.connect(lp); lp.connect(honk); honk.connect(gramGain);
+    /* The orchestra was recorded in a hall: its reverb is part of the record, before the gramophone. */
+    hallIn = gain(1); const pre = ctx.createDelay(0.1), hall = makeVerb(2.0, { seed: 31 }), hallWet = gain(0.38); pre.delayTime.value = 0.025;
+    hallIn.connect(musicBus); hallIn.connect(pre); pre.connect(hall); hall.connect(hallWet); hallWet.connect(musicBus);
+    /* Piano-like spectrum: partial n at 1/n^1.5, every 7th partial thinned (hammer strike point). */
+    const real = new Float32Array(24), imag = new Float32Array(24);
+    for (let n = 1; n < 24; n++) imag[n] = (n % 7 === 0 ? 0.2 : 1) / Math.pow(n, 1.5);
+    pianoWave = ctx.createPeriodicWave(real, imag);
+    duckGain = gain(1); gramGain.connect(duckGain);
+    /* A gramophone is one horn: mono, placed where it stands in the picture (right of centre). */
+    const mono = gain(1), gramPan = ctx.createStereoPanner(); mono.channelCount = 1; mono.channelCountMode = "explicit"; gramPan.pan.value = 0.35;
+    duckGain.connect(mono); mono.connect(gramPan); gramPan.connect(master); gramPan.connect(roomVerb);
+    const crackle = ctx.createBufferSource(); crackle.buffer = makeCrackle(); crackle.loop = true;
+    const crHP = filt("highpass", 1800), crG = gain(0.5); crackle.connect(crHP); crHP.connect(crG); crG.connect(hp); crackle.start();
+
+    /* Outside: the dry path scales with distance, the reverb send does not; their ratio is the distance cue. */
+    outside = gain(1); outSend = gain(1); wallLP = filt("lowpass", 700, 0.5); wallLPv = filt("lowpass", 700, 0.5); fieldVerb = makeVerb(3.5, { seed: 41 });
+    const outComp = ctx.createDynamicsCompressor(); outComp.threshold.value = -20; outComp.ratio.value = 3; outComp.attack.value = 0.015; outComp.release.value = 0.5; outComp.knee.value = 6;
+    const fieldWet = gain(0.55), outDry = gain(0.8);
+    outside.connect(outComp); outComp.connect(wallLP); wallLP.connect(outDry); outDry.connect(master);
+    outSend.connect(fieldVerb); fieldVerb.connect(wallLPv); wallLPv.connect(fieldWet); fieldWet.connect(master);
+    /* Nothing stands between you and what flies overhead: no parapet low-pass, highs kept for elevation cues. */
+    skyBus = gain(1); const skyLP = filt("lowpass", 7000); skyBus.connect(skyLP); skyLP.connect(master);
+
+    const rain = ctx.createBufferSource(); rain.buffer = colouredNoise("pink", 13.7, 5); rain.loop = true;
+    const rainBP = filt("bandpass", 1200, 0.4), rainG = gain(0.12); rain.connect(rainBP); rainBP.connect(rainG); rainG.connect(master); rain.start();
+
+    const droneA = ctx.createOscillator(), droneB = ctx.createOscillator(); droneA.type = droneB.type = "sawtooth";
+    droneA.frequency.value = 55; droneB.frequency.value = 55.7;
+    const droneLP = filt("lowpass", 240), droneG = gain(0.0), pan = ctx.createStereoPanner();
+    droneA.connect(droneLP); droneB.connect(droneLP); droneLP.connect(droneG); droneG.connect(pan); pan.connect(outside);
+    droneA.start(); droneB.start();
+    const panLfo = ctx.createOscillator(), panDepth = gain(0.9); panLfo.frequency.value = 0.03; panLfo.connect(panDepth); panDepth.connect(pan.pan); panLfo.start();
+    window.__drone = droneG;
+
+    const m = ctx.createChannelMerger(2), bl = ctx.createOscillator(), br = ctx.createOscillator();
+    bl.frequency.value = 220; br.frequency.value = 226; /* on the music's A (ROOT 110 × 2) */ bl.connect(m, 0, 0); br.connect(m, 0, 1);
+    binGain = gain(0); m.connect(binGain); binGain.connect(master); bl.start(); br.start();
+    /* Background noise bed, full band (it skips the gramophone so brown noise keeps its lows). */
+    noiseGain = gain(0); const dcBlock = filt("highpass", 18); dcBlock.connect(noiseGain); noiseGain.connect(master); noiseGain.__in = dcBlock;
+    applyMix(); applyNoise();
+  }
+  /* Coloured noise, 10 s stereo loops with a crossfaded seam (no click at the wrap).
+     White: flat. Pink: −3 dB/oct, Paul Kellet's refined filter (1999). Brown: −6 dB/oct, leaky integrator. */
+  const noiseCache = {};
+  function colouredNoise(colour, seconds = 10, seed = 900) {
+    const key = colour + seconds + ":" + seed;
+    if (noiseCache[key]) return noiseCache[key];
+    const sr = ctx.sampleRate, N = Math.floor(sr * seconds), F = Math.floor(sr * 0.5), b = ctx.createBuffer(2, N, sr);
+    for (let c = 0; c < 2; c++) {
+      const r = rng(seed + c), tmp = new Float32Array(N + F);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0, sumSq = 0;
+      for (let i = 0; i < N + F; i++) {
+        const w = r() * 2 - 1;
+        if (colour === "pink") {
+          b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+          b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+          tmp[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926;
+        } else if (colour === "brown") { last = (last + 0.02 * w) / 1.02; tmp[i] = last; }
+        else tmp[i] = w;
+      }
+      const d = b.getChannelData(c);
+      for (let i = 0; i < N; i++) { d[i] = i < F ? tmp[i] * Math.sqrt(i / F) + tmp[N + i] * Math.sqrt(1 - i / F) : tmp[i]; sumSq += d[i] * d[i]; }
+      const trim = { white: 0.355, pink: 0.708, brown: 1 }[colour]; /* −9 / −3 / 0 dB: roughly equal loudness */
+      const k = 0.2 * trim / Math.sqrt(sumSq / N);
+      for (let i = 0; i < N; i++) d[i] *= k;
+    }
+    return (noiseCache[key] = b);
+  }
+  function noiseColour() { return document.querySelector('input[name="noise"]:checked').value; }
+  function applyNoise() {
+    if (!ctx) return;
+    const colour = noiseColour(), now = ctx.currentTime;
+    for (const old of noiseNodes) { const fade = gain(0.707); old.disconnect(); old.connect(fade); fade.connect(noiseGain.__in); fade.gain.setTargetAtTime(0, now, 0.3); old.stop(now + 2); }
+    noiseNodes = [];
+    /* Two loops of 10 s and 13.7 s: their sum only repeats after ~137 s, so the ear cannot latch on (Kaernbach 2004). */
+    if (colour !== "off") for (const [secs, seed] of [[10, 900], [13.7, 1300]]) {
+      const src = ctx.createBufferSource(), fadeIn = gain(0); src.buffer = colouredNoise(colour, secs, seed); src.loop = true;
+      src.connect(fadeIn); fadeIn.connect(noiseGain.__in); fadeIn.gain.setTargetAtTime(0.707, now, 0.3); src.start(now); noiseNodes.push(src);
+    }
+    noiseGain.gain.setTargetAtTime(0.6 * +$("vNoise").value, now, 0.1);
+  }
+  /* Crackle tied to the platter: the same scratches return every revolution (0.77 s), a few wear away
+     and new ones appear, so it never reads as a short loop. Sparse, mostly small clicks. */
+  function makeCrackle() {
+    const sr = ctx.sampleRate, rev = Math.floor(sr * 0.77), revs = 8, b = ctx.createBuffer(1, rev * revs, sr), d = b.getChannelData(0), r = rng(78);
+    const click = () => 0.9 * Math.pow(r(), 4) * (r() < 0.5 ? -1 : 1);
+    let clicks = [];
+    for (let i = 0; i < rev; i++) if (r() < 0.00015) clicks.push([i, click()]);
+    for (let k = 0; k < revs; k++) {
+      clicks = clicks.filter(() => r() < 0.9);
+      for (let i = 0; i < rev; i++) { if (r() < 0.00002) clicks.push([i, click()]); d[k * rev + i] = (r() * 2 - 1) * 0.012; }
+      for (const [i, a] of clicks) d[k * rev + i] += a;
+    }
+    return b;
+  }
+
+  /* ---------- music: Sinfonía blues n.º 1 ---------- */
+  const SCALE = [[1, 1, "1:1"], [7, 6, "7:6"], [4, 3, "4:3"], [7, 5, "7:5"], [3, 2, "3:2"], [7, 4, "7:4"]];
+  const CHORD = [1, 5 / 4, 3 / 2, 7 / 4];
+  const PROG = [[1, "I"], [1, "I"], [1, "I"], [1, "I"], [4 / 3, "IV"], [4 / 3, "IV"], [1, "I"], [1, "I"], [3 / 2, "V"], [4 / 3, "IV"], [1, "I"], [7 / 4, "7:4"]];
+  const ROOT = 110, BPM = 76, EIGHTH = 60 / BPM / 2;
+  let nextEighth = 0, eighthIndex = 0, melodyIdx = 7;
+  const musicRand = rng(1756), hum = rng(4242); /* hum: humanisation (timing, velocity, vibrato) */
+
+  function voice(type, freq, t, dur, level, dest, opts = {}) {
+    const o = ctx.createOscillator(), e = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (opts.bendTo) o.frequency.setTargetAtTime(opts.bendTo, t + dur * 0.35, 0.05);
+    if (opts.vibrato) { const l = ctx.createOscillator(), d = ctx.createGain(); l.frequency.value = 5.4; d.gain.value = freq * 0.006; l.connect(d); d.connect(o.frequency); l.start(t + 0.12); l.stop(t + dur + 0.3); }
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(level, t + (opts.attack || 0.012));
+    e.gain.setTargetAtTime(0, t + dur, opts.release || 0.08);
+    o.connect(e); e.connect(dest); o.start(t); o.stop(t + dur + 0.6);
+  }
+  /* ---------- instrument library: every instrument is a recipe with one contract ----------
+     play(freq, t, dur, level, dest, opts) schedules one note at AudioContext time t.
+     opts.bendTo glides the pitch (blue notes); opts.role tells chip voices how to shape it.
+     range is the instrument's register: a role's note is moved by octaves until it fits. */
+  function env(t, dur, level, attack, release) {
+    const e = gain(0); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(level, t + attack); e.gain.setTargetAtTime(0, t + dur, release); return e;
+  }
+  function bend(param, ratioTo, t, dur) { if (ratioTo) param.setTargetAtTime(param.value * ratioTo, t + dur * 0.35, 0.05); }
+  function osc(type, freq, t, stop) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.start(t); o.stop(stop); return o; }
+  function vibrato(freq, t, stop, rate, depth, delay) {
+    const l = osc("sine", rate, t, stop), d = gain(0);
+    d.gain.setValueAtTime(0, t); d.gain.linearRampToValueAtTime(freq * depth, t + delay); l.connect(d); return d;
+  }
+  /* String section: three detuned saws per note (a chorus of players), slow bow, shared vibrato. */
+  function strings(freq, t, dur, level, dest, o) {
+    const lp = filt("lowpass", Math.min(4200, freq * 5), 0.5), e = env(t, dur, level, 0.8, 0.6), end = t + dur + 4;
+    const vd = vibrato(freq, t, end, 5.1, 0.004, 0.01);
+    /* Players never start in phase: 0–15 ms offsets keep the section from flanging. */
+    for (const cents of [-11, 0, 9]) { const s = osc("sawtooth", freq, t + hum() * 0.015, end); s.detune.value = cents; vd.connect(s.frequency); bend(s.frequency, o.bendRatio, t, dur); s.connect(lp); }
+    lp.connect(e); e.connect(dest);
+  }
+  /* Piano: additive spectrum, the filter closes as the note decays (bright strike, dark tail). */
+  function piano(freq, t, dur, level, dest) {
+    const lp = filt("lowpass", freq * 12, 0.3), e = env(t, Math.max(dur, 0.6), level, 0.004, 0.5);
+    lp.frequency.setValueAtTime(freq * 12, t); lp.frequency.setTargetAtTime(freq * 2.5, t, 0.3);
+    e.gain.setTargetAtTime(level * 0.4, t + 0.004, 0.08); e.gain.setTargetAtTime(0, t + 0.09, 1.2); /* two-stage decay: prompt sound, then aftersound (Weinreich 1977) */
+    for (const cents of [0, 3]) { const s = ctx.createOscillator(); s.setPeriodicWave(pianoWave); s.frequency.value = freq; s.detune.value = cents; s.connect(lp); s.start(t); s.stop(t + dur + 3); }
+    lp.connect(e); e.connect(dest);
+  }
+  function contrabass(freq, t, dur, level, dest) {
+    const s = osc("sawtooth", freq, t, t + dur + 3), lp = filt("lowpass", 600, 0.7), e = env(t, dur, level, 0.12, 0.4);
+    s.detune.setValueAtTime(-20, t); s.detune.linearRampToValueAtTime(0, t + 0.06); /* the finger settles into pitch */
+    lp.frequency.setValueAtTime(600, t); lp.frequency.setTargetAtTime(250, t, 0.15);
+    s.connect(lp); lp.connect(e); e.connect(dest);
+  }
+  /* Solo violin with a little overdrive: saw through body resonances, vibrato that blooms after the attack. */
+  /* Legato: each note slides from the last one (35 ms), a per-note vibrato rate, and bow noise on the attack. */
+  let violinHz = 0;
+  function violin(freq, t, dur, level, dest, o) {
+    const end = t + dur + 1, s = osc("sawtooth", freq, t, end);
+    if (violinHz && Math.abs(Math.log2(violinHz / freq)) < 1) { s.frequency.setValueAtTime(violinHz, t); s.frequency.setTargetAtTime(freq, t, 0.012); }
+    bend(s.frequency, o.bendRatio, t, dur); vibrato(freq, t, end, 5.2 + hum(), 0.008, 0.3).connect(s.frequency);
+    violinHz = o.bendRatio ? freq * o.bendRatio : freq;
+    const b1 = filt("peaking", 290, 2), b2 = filt("peaking", 1100, 1.6), b3 = filt("peaking", 2500, 1.2), e = env(t, dur, level, 0.07, 0.15);
+    b1.gain.value = 7; b2.gain.value = 5; b3.gain.value = 2;
+    const drive = shaper(2.2), lp = filt("lowpass", 4200);
+    s.connect(b1); b1.connect(b2); b2.connect(b3); b3.connect(e); e.connect(drive); drive.connect(lp); lp.connect(dest);
+    const n = noiseSrc(t, t + 0.2), bhp = filt("highpass", 4000), ne = env(t, 0.06, level * 0.03, 0.005, 0.03); n.connect(bhp); bhp.connect(ne); ne.connect(lp);
+  }
+  /* Flute: nearly a sine (weak 2nd harmonic) plus breath noise around the note, and a chiff at the start. */
+  function flute(freq, t, dur, level, dest, o) {
+    const end = t + dur + 1, e = env(t, dur, level, 0.08, 0.12), vd = vibrato(freq, t, end, 5, 0.005, 0.25);
+    for (const [mult, amp] of [[1, 1], [2, 0.15]]) { const s = osc("sine", freq * mult, t, end), a = gain(amp); vd.connect(s.frequency); bend(s.frequency, o.bendRatio, t, dur); s.connect(a); a.connect(e); }
+    const n = noiseSrc(t, end), bp = filt("bandpass", freq * 2, 1.2), na = gain(0.12); n.connect(bp); bp.connect(na); na.connect(e);
+    const chiff = env(t, 0.03, 0.25, 0.005, 0.03), cbp = filt("bandpass", freq * 4, 2); n.connect(cbp); cbp.connect(chiff); chiff.connect(e);
+    e.connect(dest);
+  }
+  /* Clarinet: a square wave has only odd harmonics, like a cylindrical bore closed at one end. */
+  function clarinet(freq, t, dur, level, dest, o) {
+    const end = t + dur + 1, s = osc("square", freq, t, end), lp = filt("lowpass", freq * 5, 0.7), e = env(t, dur, level, 0.05, 0.1);
+    bend(s.frequency, o.bendRatio, t, dur); vibrato(freq, t, end, 4.5, 0.002, 0.4).connect(s.frequency);
+    s.connect(lp); lp.connect(e); e.connect(dest);
+  }
+  /* French horn: brass "opens" — the filter sweeps up on the attack, then settles. */
+  function horn(freq, t, dur, level, dest, o) {
+    const end = t + dur + 1, lp = filt("lowpass", freq * 1.2, 1), e = env(t, dur, level, 0.07, 0.2);
+    lp.frequency.setValueAtTime(freq * 1.2, t); lp.frequency.linearRampToValueAtTime(freq * 4, t + 0.12); lp.frequency.setTargetAtTime(freq * 2.8, t + 0.12, 0.3);
+    for (const cents of [0, 4]) { const s = osc("sawtooth", freq, t, end); s.detune.value = cents; bend(s.frequency, o.bendRatio, t, dur); s.connect(lp); }
+    lp.connect(e); e.connect(dest);
+  }
+  /* Harp: Karplus-Strong (1983), the same plucked string as gooz-synth's string.rs.
+     Rendered into a buffer per pitch (a DelayNode loop cannot go below 128 samples, i.e. above ~375 Hz);
+     the integer delay is corrected with playbackRate so just-intonation ratios stay exact. */
+  const ksCache = new Map();
+  function ksBuffer(freq) {
+    const key = Math.round(freq * 100);
+    if (ksCache.has(key)) return ksCache.get(key);
+    const sr = ctx.sampleRate, period = sr / freq, n = Math.max(2, Math.floor(period - 0.5)), len = Math.floor(sr * 1.6);
+    const b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0), line = new Float32Array(n), r = rng(key);
+    for (let i = 0; i < n; i++) line[i] = r() - 0.5;
+    for (let i = 0, p = 0; i < len; i++) { const q = (p + 1) % n; d[i] = line[p]; line[p] = 0.997 * 0.5 * (line[p] + line[q]); p = q; }
+    const entry = { buffer: b, rate: (n + 0.5) / period };
+    ksCache.set(key, entry); if (ksCache.size > 48) ksCache.delete(ksCache.keys().next().value);
+    return entry;
+  }
+  function harp(freq, t, dur, level, dest, o) {
+    const { buffer, rate } = ksBuffer(freq), s = ctx.createBufferSource(), e = env(t, Math.max(dur, 1.2), level, 0.002, 0.3);
+    s.buffer = buffer; s.playbackRate.value = rate; if (o.bendRatio) s.playbackRate.setTargetAtTime(rate * o.bendRatio, t + dur * 0.35, 0.05);
+    s.connect(e); e.connect(dest); s.start(t); s.stop(t + 1.6 / rate);
+  }
+  /* FM synthesis (Chowning 1973): a modulator at ratio × f wobbles the carrier; the index sets brightness. */
+  function fm(ratio, index0, index1, decay, sustain) {
+    return (freq, t, dur, level, dest, o) => {
+      const end = t + dur + 3, car = osc("sine", freq, t, end), mod = osc("sine", freq * ratio, t, end), mg = gain(freq * index0), e = gain(0);
+      mg.gain.setTargetAtTime(freq * index1, t, decay); mod.connect(mg); mg.connect(car.frequency);
+      bend(car.frequency, o.bendRatio, t, dur); bend(mod.frequency, o.bendRatio, t, dur);
+      e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(level, t + 0.004); e.gain.setTargetAtTime(level * sustain, t + 0.004, decay * 2);
+      e.gain.setTargetAtTime(0, t + Math.max(dur, decay), 0.3); car.connect(e); e.connect(dest);
+    };
+  }
+  /* Theremin: one pure tone that glides from the last note to the next, with a wide, slow vibrato. */
+  let thereminHz = 0;
+  function theremin(freq, t, dur, level, dest, o) {
+    const end = t + dur + 1.5, s = osc("sine", freq, t, end), e = env(t, dur, level, 0.15, 0.25);
+    s.frequency.setValueAtTime(thereminHz || freq, t); s.frequency.setTargetAtTime(freq, t, 0.06);
+    bend(s.frequency, o.bendRatio, t, dur); vibrato(freq, t, end, 6, 0.012, 0.2).connect(s.frequency);
+    thereminHz = o.bendRatio ? freq * o.bendRatio : freq; s.connect(e); e.connect(dest);
+  }
+  /* Timpani: a membrane's modes, tuned near 1 : 1.5 : 2 by the kettle; the upper ones die faster (Rossing 1982). */
+  function timpani(freq, t, dur, level, dest) {
+    for (const [mult, amp, decay] of [[1, 1, 0.7], [1.5, 0.5, 0.35], [1.99, 0.35, 0.25]]) {
+      const s = osc("sine", freq * mult, t, t + 4), e = env(t, 0.005, level * amp, 0.005, decay);
+      s.frequency.setValueAtTime(freq * mult * 1.06, t); s.frequency.exponentialRampToValueAtTime(freq * mult, t + 0.12); s.connect(e); e.connect(dest);
+    }
+    const n = noiseSrc(t, t + 0.5), lp = filt("lowpass", 600), ne = env(t, 0.003, level * 0.5, 0.002, 0.06); n.connect(lp); lp.connect(ne); ne.connect(dest);
+  }
+  function chipKick(freq, t, dur, level, dest) {
+    const s = osc("sine", 150, t, t + 0.6), e = env(t, 0.01, level, 0.002, 0.08);
+    s.frequency.setValueAtTime(150, t); s.frequency.exponentialRampToValueAtTime(40, t + 0.12); s.connect(e); e.connect(dest);
+  }
+  /* 8-bit voices: one raw oscillator, envelope chosen by role (dry Alberti, slow pads, vibrato lead). */
+  const CHIP_SHAPE = { melodia: { vibrato: true, attack: 0.03, release: 0.12 }, alberti: {}, colchon: { attack: 0.5, release: 0.4 }, bajo: { attack: 0.05, release: 0.3 } };
+  function chip(type) {
+    return (freq, t, dur, level, dest, o) => voice(type, freq, t, dur, level, dest, { ...CHIP_SHAPE[o.role], bendTo: o.bendRatio ? freq * o.bendRatio : null });
+  }
+
+  const INSTRUMENTS = {
+    violin: { name: "Violín", family: "cuerdas", range: [196, 3000], trim: 1, play: violin, desc: "Violín: sierra por tres resonancias del cuerpo (290, 1100, 2900 Hz), vibrato que florece a los 0.3 s y un overdrive suave." },
+    cuerdas: { name: "Cuerdas", family: "cuerdas", range: [130, 2600], trim: 0.4, play: strings, desc: "Cuerdas: tres sierras desafinadas −11, 0, +9 cents por nota (varios músicos), arco lento de 0.8 s." },
+    contrabajo: { name: "Contrabajo", family: "cuerdas", range: [40, 300], trim: 1, play: contrabass, desc: "Contrabajo: sierra por un pasa-bajos en 320 Hz." },
+    arpa: { name: "Arpa", family: "cuerdas", range: [32, 3000], trim: 1.6, play: harp, desc: "Arpa: Karplus-Strong, ruido que circula por una línea de retardo y se promedia en cada vuelta; el tono sale de la longitud." },
+    piano: { name: "Piano", family: "teclas", range: [50, 4000], trim: 1, play: piano, desc: "Piano: armónicos a 1/n^1.5 con el 7.º debilitado (el martillo golpea a 1/7 de la cuerda); el filtro se cierra al decaer." },
+    epiano: { name: "Piano eléctrico", family: "teclas", range: [40, 2000], trim: 1, play: fm(1, 1.6, 0.2, 0.5, 0.35), desc: "Piano eléctrico: FM con modulador a 1:1; el índice cae y el golpe brillante se vuelve redondo." },
+    campanas: { name: "Campanas", family: "teclas", range: [130, 3000], trim: 0.7, play: fm(3.5, 2.2, 0, 0.6, 0), desc: "Campanas: FM con modulador a 3.5:1, que da parciales inarmónicos, como el metal." },
+    flauta: { name: "Flauta", family: "vientos", range: [260, 2100], trim: 1.3, play: flute, desc: "Flauta: casi un seno, con soplo de ruido alrededor de la nota y un golpe de aire al empezar." },
+    clarinete: { name: "Clarinete", family: "vientos", range: [146, 1500], trim: 0.6, play: clarinet, desc: "Clarinete: onda cuadrada, solo armónicos impares, como un tubo cilíndrico cerrado en un extremo." },
+    corno: { name: "Corno", family: "metales", range: [87, 700], trim: 0.8, play: horn, desc: "Corno: dos sierras con un filtro que se abre en el ataque, como el metal cuando entra el aire." },
+    theremin: { name: "Theremín", family: "electrónico", range: [130, 2000], trim: 0.9, play: theremin, desc: "Theremín: un seno puro que se desliza de nota en nota, con vibrato ancho." },
+    "chip-sierra": { name: "8 bits · sierra", family: "8 bits", range: [30, 4000], trim: 1.15, chip: true, play: chip("sawtooth"), desc: "8 bits · sierra: un oscilador sin filtros; el espectro no cambia en el tiempo." },
+    "chip-cuadrada": { name: "8 bits · cuadrada", family: "8 bits", range: [30, 4000], trim: 0.7, chip: true, play: chip("square"), desc: "8 bits · cuadrada: el sonido clásico de consola, solo armónicos impares y sin movimiento." },
+    "chip-triangulo": { name: "8 bits · triángulo", family: "8 bits", range: [30, 4000], trim: 1.2, chip: true, play: chip("triangle"), desc: "8 bits · triángulo: armónicos impares que caen rápido; el bajo típico de consola." },
+    "chip-seno": { name: "8 bits · seno", family: "8 bits", range: [30, 4000], trim: 1.1, chip: true, play: chip("sine"), desc: "8 bits · seno: un tono puro." },
+    timbales: { name: "Timbales", family: "percusión", range: [40, 200], trim: 1, play: timpani, desc: "Timbales: seno que baja 6 % de afinación en 120 ms, más un golpe corto de ruido (la baqueta)." },
+    "chip-bombo": { name: "8 bits · bombo", family: "percusión", range: [30, 4000], trim: 1, chip: true, play: chipKick, desc: "8 bits · bombo: seno que cae de 150 a 40 Hz en 120 ms." },
+    /* Physical models from gooz-physical (R-0054), compiled to WebAssembly (R-0055). Each plays in one role. */
+    "violin-f": { name: "Violín (físico)", family: "cuerdas", range: [196, 3136], physical: true, roles: ["melodia"], fallback: "violin", desc: "Violín físico: la cuerda se simula como una guía de onda; el arco se pega y resbala (movimiento de Helmholtz) y un cuerpo de seis modos la radia. Es el código Rust de gooz-physical en WebAssembly." },
+    "clarinete-f": { name: "Clarinete (físico)", family: "vientos", range: [146.8, 1568], physical: true, roles: ["melodia"], fallback: "clarinete", desc: "Clarinete físico: un tubo cerrado en la caña y abierto en la campana; la caña se cierra con la presión. Los armónicos impares salen de la física, no se dibujan." },
+    "cuerdas-f": { name: "Cuerdas (físico)", family: "cuerdas", range: [196, 3136], physical: true, roles: ["colchon"], fallback: "cuerdas", desc: "Cuatro violines físicos, uno por nota del acorde, que pasan de compás a compás en legato." },
+    "cello-f": { name: "Cello (físico)", family: "cuerdas", range: [65.4, 1046.5], physical: true, roles: ["alberti"], fallback: "piano", desc: "Cello físico tocando el bajo de Alberti en notas separadas." },
+    "contrabajo-f": { name: "Contrabajo (físico)", family: "cuerdas", range: [41.2, 392], physical: true, roles: ["bajo"], fallback: "contrabajo", desc: "Contrabajo físico: la misma cuerda frotada, con el cuerpo grande de un contrabajo." },
+  };
+  const MELODIC = Object.keys(INSTRUMENTS).filter((k) => INSTRUMENTS[k].family !== "percusión");
+  const PERCUSSION = Object.keys(INSTRUMENTS).filter((k) => INSTRUMENTS[k].family === "percusión");
+  const forRole = (id) => MELODIC.filter((k) => !INSTRUMENTS[k].roles || INSTRUMENTS[k].roles.includes(id));
+  const ROLES = [
+    { id: "melodia", label: "Melodía", level: 0.06, options: forRole("melodia") },
+    { id: "alberti", label: "Alberti", level: 0.13, options: forRole("alberti") },
+    { id: "colchon", label: "Colchón", level: 0.05, options: forRole("colchon") },
+    { id: "bajo", label: "Bajo", level: 0.11, options: forRole("bajo") },
+    { id: "percusion", label: "Percusión", level: 0.35, options: PERCUSSION },
+  ];
+  const PRESETS = {
+    orquesta: { gram: "lp", melodia: "violin-f", alberti: "piano", colchon: "cuerdas-f", bajo: "contrabajo-f", percusion: "timbales" },
+    camara: { gram: "lp", melodia: "clarinete-f", alberti: "cello-f", colchon: "cuerdas-f", bajo: "contrabajo-f", percusion: "ninguno" },
+    chip: { gram: "78", melodia: "chip-sierra", alberti: "chip-triangulo", colchon: "chip-sierra", bajo: "chip-triangulo", percusion: "ninguno" },
+    espacio: { gram: "lp", melodia: "theremin", alberti: "campanas", colchon: "cuerdas", bajo: "contrabajo", percusion: "ninguno" },
+  };
+  let gramMode = "lp";
+  /* When on, the melody changes hands every 4 bars, starting with the chosen instrument. */
+  const ORCH_CYCLE = { default: ["violin", "flauta", "clarinete", "corno"], chip: ["chip-sierra", "chip-cuadrada", "chip-triangulo"], physical: ["violin-f", "clarinete-f"] };
+  function roleInstrument(role) { return $("inst-" + role).value; }
+  function melodyInstrument(phrase) {
+    const sel = roleInstrument("melodia");
+    if (sel === "ninguno" || !$("orch").checked) return sel;
+    const pool = INSTRUMENTS[sel].chip ? ORCH_CYCLE.chip : INSTRUMENTS[sel].physical ? ORCH_CYCLE.physical : ORCH_CYCLE.default, list = [sel, ...pool.filter((x) => x !== sel)];
+    return list[phrase % list.length];
+  }
+  function fit(freq, [lo, hi]) { while (freq < lo) freq *= 2; while (freq > hi) freq /= 2; return freq; }
+  /* Each role plays into its own bus, which feeds the mix and an analyser (the Fourier view). */
+  const roleBuses = {}, analysers = {};
+  function roleBus(role, kind) {
+    const key = role + ":" + kind;
+    if (!roleBuses[key]) {
+      if (!analysers[role]) { const a = ctx.createAnalyser(); a.fftSize = 4096; a.smoothingTimeConstant = 0.75; analysers[role] = a; }
+      const b = gain(1); b.connect({ hall: hallIn, lead: leadBus, dry: musicBus }[kind]); b.connect(analysers[role]); roleBuses[key] = b;
+    }
+    return roleBuses[key];
+  }
+  /* ---------- physical instruments: gooz-physical compiled to WebAssembly (R-0055) ---------- */
+  const WASM_B64 = "__GOOZ_WASM_B64__";
+  const WORKLET_SRC = "__GOOZ_WORKLET_SRC__";
+  /* The worklet's voices: kind (0 violin, 1 cello, 2 contrabass, 3 clarinet), role and output gain. */
+  const PHYS = [
+    { kind: 0, role: "melodia", gain: 0.24 }, { kind: 3, role: "melodia", gain: 0.3 },
+    { kind: 0, role: "colchon", gain: 0.07 }, { kind: 0, role: "colchon", gain: 0.07 },
+    { kind: 0, role: "colchon", gain: 0.07 }, { kind: 0, role: "colchon", gain: 0.07 },
+    { kind: 2, role: "bajo", gain: 0.25 }, { kind: 1, role: "alberti", gain: 0.4 },
+  ];
+  const PHYS_VOICES = { "violin-f": [0], "clarinete-f": [1], "cuerdas-f": [2, 3, 4, 5], "contrabajo-f": [6], "cello-f": [7] };
+  let phys = null;
+  async function initPhysical() {
+    try {
+      if (!window.AudioWorkletNode || !window.WebAssembly || WASM_B64.startsWith("__")) throw new Error("not built with WebAssembly");
+      const bytes = Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0));
+      const module = await WebAssembly.compile(bytes);
+      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET_SRC], { type: "application/javascript" })));
+      const node = new AudioWorkletNode(ctx, "gooz-physical", {
+        numberOfInputs: 0, numberOfOutputs: PHYS.length, outputChannelCount: PHYS.map(() => 1),
+        processorOptions: { module, kinds: PHYS.map((v) => v.kind) },
+      });
+      node.port.onmessage = (e) => { if (e.data.type === "error") console.warn("gooz-physical:", e.data.name, e.data.note || ""); };
+      PHYS.forEach((v, i) => { const g = gain(v.gain); node.connect(g, i); g.connect(roleBus(v.role, "hall")); });
+      phys = { node, lastEnd: PHYS.map(() => 0) };
+      $("physInfo").textContent = "Instrumentos físicos activos: el código Rust de gooz-physical, compilado a WebAssembly, corre en un AudioWorklet.";
+    } catch (err) {
+      phys = null;
+      $("physInfo").textContent = "Los instrumentos físicos no están disponibles aquí; suenan sus equivalentes de osciladores.";
+    }
+  }
+  /* One note on a physical voice; times in AudioContext seconds. Notes on a voice never overlap. */
+  function sendPhys(v, hz, start, duration, dynamics, glide) {
+    start = Math.max(start, phys.lastEnd[v]);
+    if (duration <= 0.01) return;
+    phys.node.port.postMessage({ voice: v, hz, start, duration, dynamics, glide });
+    phys.lastEnd[v] = start + duration;
+  }
+  function playPhysical(role, freq, t, dur, opts, id) {
+    const inst = INSTRUMENTS[id], voices = PHYS_VOICES[id], v = voices[(opts.idx || 0) % voices.length];
+    const f = fit(freq, inst.range), d = opts.physDur || dur, dyn = Math.max(0, Math.min(1, 0.35 + 0.35 * (opts.vel || 1)));
+    if (opts.bendTo) {
+      /* A blue note: hold, then slide into the target in legato, the way a violinist bends. */
+      const first = d * 0.35;
+      sendPhys(v, f, t, first, dyn, 0);
+      sendPhys(v, f * (opts.bendTo / freq), t + first, d - first, dyn, 0.06); /* same octave shift as f */
+    } else sendPhys(v, f, t, d, dyn, 0);
+  }
+  function play(role, freq, t, dur, opts = {}, id = roleInstrument(role)) {
+    if (id === "ninguno") return;
+    if (INSTRUMENTS[id].physical) {
+      if (phys) return playPhysical(role, freq, t, dur, opts, id);
+      id = INSTRUMENTS[id].fallback;
+    }
+    const inst = INSTRUMENTS[id], f = fit(freq, inst.range), level = ROLES.find((r) => r.id === role).level * inst.trim * (opts.vel || 1);
+    const dest = roleBus(role, inst.chip ? (role === "melodia" ? "lead" : "dry") : "hall");
+    inst.play(f, t, dur, level, dest, { role, bendRatio: opts.bendTo ? opts.bendTo / freq : 0 });
+  }
+
+  /* Slow intensity macro, one cycle per 7 minutes: density and weight rise and fall so hours do not feel looped. */
+  function intensity(t) { return 0.5 + 0.5 * Math.sin(2 * Math.PI * t / 420); }
+  function scaleHz(idx) { const oct = Math.floor(idx / 6), [n, d] = SCALE[((idx % 6) + 6) % 6]; return 220 * (n / d) * Math.pow(2, oct); }
+  function scaleName(idx) { return SCALE[((idx % 6) + 6) % 6][2]; }
+  let leadBus;
+  function scheduleMusic() {
+    if (!leadBus) { leadBus = gain(1); const s = shaper(3.5), lp = filt("lowpass", 2600); leadBus.connect(s); s.connect(lp); lp.connect(musicBus); }
+    if (nextEighth < ctx.currentTime) nextEighth = ctx.currentTime + 0.05;
+    while (nextEighth < ctx.currentTime + 0.6) {
+      const t = nextEighth, bar = Math.floor(eighthIndex / 8) % 12, pos = eighthIndex % 8;
+      const [deg, label] = PROG[bar], chordRoot = ROOT * deg;
+      const I = intensity(t);
+      /* A player accents the beat and is never exactly on the grid: ±6 ms, ±15 % velocity. */
+      play("alberti", chordRoot * CHORD[[0, 2, 1, 2][pos % 4]], t + (hum() - 0.5) * 0.012, EIGHTH * 0.9, { vel: (pos % 4 === 0 ? 1.41 : 1) * (0.85 + hum() * 0.3) });
+      if (pos === 0) {
+        /* Open voicing 2:3:5:7 (same harmonic-seventh chord, spread out so it does not sit on the piano);
+           each pad note outlasts the bar so there is no dip at the change. */
+        [2, 3, 5, 7].forEach((h, i) => play("colchon", chordRoot * h, t, EIGHTH * 8 + 0.3, { vel: 0.75 + 0.25 * I, idx: i, physDur: EIGHTH * 8 }));
+        play("bajo", chordRoot / 2, t, EIGHTH * 7.5);
+        if ((bar === 0 || bar === 8 || bar === 11) && I > 0.35) play("percusion", chordRoot, t, 0.5);
+        const ratio = deg === 1 ? "1:1" : deg === 4 / 3 ? "4:3" : deg === 3 / 2 ? "3:2" : "7:4";
+        visual.push({ kind: "chord", t, text: `Compás ${bar + 1}/12 · ${label} · raíz ${ratio} · acorde 4:5:6:7` });
+      }
+      /* Call and response (blues AAB): the melody breathes in bars 4 and 8 and the band answers. */
+      const rest = bar === 3 || bar === 7;
+      if (!rest && pos % 2 === 0 && musicRand() > 0.18 + 0.3 * (1 - I)) {
+        const step = musicRand() < 0.5 ? -1 : 1;
+        melodyIdx = Math.max(4, Math.min(15, melodyIdx + step * (musicRand() < 0.2 ? 2 : 1)));
+        if (bar === 11 && pos === 6) melodyIdx = 11; /* the evil cadence: land on 7:4 */
+        const f = scaleHz(melodyIdx), name = scaleName(melodyIdx);
+        const isBlue = name === "7:5" && musicRand() < 0.7;
+        const dur = EIGHTH * (musicRand() < 0.3 ? 1 : 2) * 0.95;
+        const id = melodyInstrument(Math.floor(eighthIndex / 32));
+        play("melodia", f, t, dur, { bendTo: isBlue ? f * (3 / 2) / (7 / 5) : null }, id);
+        const who = id === "ninguno" ? "sin melodía" : INSTRUMENTS[id].name.toLowerCase();
+        visual.push({ kind: "note", t, text: `${isBlue ? "bend 7:5 → 3:2" : "nota " + name} · ${who}` });
+      }
+      nextEighth += EIGHTH; eighthIndex++;
+    }
+  }
+
+  /* ---------- outside: the war ---------- */
+  let nextOutside = 0, nextStep = 0, nextMissile = 0;
+  function chaos() { return +$("vChaos").value; }
+  /* Bombardments and lulls: the event rate changes every 1–4 minutes instead of a constant drizzle. */
+  let wave = 1, nextWave = 0;
+  const stepWalkers = [{ next: 0, base: 1.25, foot: 0, x: 0.3 }, { next: 0, base: 1.55, foot: 0, x: 0.72 }];
+  function scheduleOutside() {
+    const c = chaos(), now = ctx.currentTime;
+    if (!nextWave) nextWave = now + 90;
+    if (now >= nextWave) { wave = wave !== 1 ? 1 : (rand() < 0.5 ? 1.7 : 0.3); nextWave = now + 60 + rand() * 180; }
+    window.__drone.gain.setTargetAtTime(0.05 * c, now, 0.5);
+    if (c > 0.02 && now >= nextOutside) {
+      const kind = rand() < 0.62 ? "impacto" : "láser";
+      const d = 300 + rand() * 2200, x = 0.08 + rand() * 0.84;
+      const tVis = now + 0.05, tAud = tVis + d / SOUND_SPEED;
+      visual.push({ kind, t: tVis, x, d, life: kind === "impacto" ? 2.4 : 0.6, seed: rand() });
+      log.unshift({ kind, d, tAud }); log.length = Math.min(log.length, 6);
+      if (kind === "impacto") explosion(tAud, d, x); else laser(tAud, d, x);
+      nextOutside = now + (1.2 + rand() * 5) / ((0.3 + c * 1.4) * wave);
+    }
+    if (c > 0.05 && now >= nextMissile) { missile(now); nextMissile = now + (2 + rand() * 5) / ((0.3 + c * 1.6) * wave); }
+    /* Two walkers on their own slightly uneven gaits, never locked to the music's tempo. */
+    if (c > 0.15) for (const w of stepWalkers) if (now >= w.next) {
+      robotStep(now + 0.3, 1400 + 600 * Math.sin(now * 0.07 + w.base), w.x + 0.1 * Math.sin(now * 0.02 + w.base), w.foot);
+      w.foot ^= 1; w.next = now + w.base * (0.92 + rand() * 0.16);
+    }
+  }
+  /* Missiles. Ours lob from the flank batteries behind the parapet onto the machines' line;
+     theirs climb off the horizon and pass overhead, and some get shot down on the way. */
+  const SKYLINE_Y = HORIZON / H;
+  function pathAt(m, p) {
+    const q = Math.pow(p, m.ease);
+    return [m.x0 + (m.x1 - m.x0) * q, m.y0 + (m.y1 - m.y0) * q - m.arc * 4 * q * (1 - q)];
+  }
+  function missile(now) {
+    const t0 = now + 0.05;
+    if (rand() < 0.55) {
+      const left = rand() < 0.5, x0 = left ? 0.03 + rand() * 0.15 : 0.82 + rand() * 0.15;
+      const x1 = left ? 0.45 + rand() * 0.5 : 0.05 + rand() * 0.5, dur = 2.4 + rand() * 1.4, d = 900 + rand() * 1500;
+      visual.push({ kind: "misil", side: "h", t: t0, life: dur, x0, y0: SKYLINE_Y - 0.02, x1, y1: SKYLINE_Y - 0.01, arc: 0.32 + rand() * 0.14, ease: 1 });
+      visual.push({ kind: "impacto", t: t0 + dur, x: x1, d, life: 2.4, seed: rand() });
+      rocketLaunch(t0, x0);
+      const tAud = t0 + dur + d / SOUND_SPEED;
+      explosion(tAud, d, x1);
+      pushLog({ kind: "nuestro misil", d, tAud });
+      return;
+    }
+    const x0 = 0.1 + rand() * 0.8, x1 = Math.min(1.1, Math.max(-0.1, x0 + (rand() - 0.5) * 0.9)), dur = 3 + rand() * 1.5;
+    const m = { kind: "misil", side: "m", t: t0, life: dur, x0, y0: SKYLINE_Y - 0.06, x1, y1: -0.15, arc: 0.06, ease: 1.8 };
+    visual.push(m);
+    if (rand() < 0.4) {
+      /* Intercepted at 60% of its flight, by an interceptor launched at 30%. */
+      const hit = 0.6, [mx, my] = pathAt(m, hit), ti = t0 + dur * 0.3, tHit = t0 + dur * hit, xi = mx < 0.5 ? 0.06 : 0.94;
+      m.life = dur * hit;
+      visual.push({ kind: "misil", side: "h", t: ti, life: tHit - ti, x0: xi, y0: SKYLINE_Y - 0.02, x1: mx, y1: my, arc: 0.04, ease: 1 });
+      visual.push({ kind: "airburst", t: tHit, x: mx, y: my, life: 1.3, d: 500 });
+      rocketLaunch(ti, xi);
+      flyover(t0, dur, x0, x1, tHit);
+      const d = 450 + rand() * 300, tAud = tHit + d / SOUND_SPEED;
+      explosion(tAud, d, mx);
+      pushLog({ kind: "intercepción", d, tAud });
+    } else {
+      flyover(t0, dur, x0, x1, 0);
+      pushLog({ kind: "misil enemigo", d: 50, tAud: t0 + dur });
+    }
+  }
+  function pushLog(e) { log.unshift(e); log.length = Math.min(log.length, 6); }
+  function noiseSrc(t, stop) { const n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.start(t, rand() * 2); n.stop(stop); return n; }
+  function panAt(x) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, x * 2 - 1)); return p; }
+  function clampPan(x) { return Math.max(-0.7, Math.min(0.7, x * 2 - 1)); }
+  /* One outside event's output: panned, dry scaled by distance, fixed send to the field reverb. */
+  function outTap(x, dry, send) {
+    const p = ctx.createStereoPanner(), dg = gain(dry), sg = gain(send); p.pan.value = clampPan(x);
+    p.connect(dg); dg.connect(outside); p.connect(sg); sg.connect(outSend); return p;
+  }
+  function rocketLaunch(t, x) {
+    const pan = outTap(x, 1, 0.3), bp = filt("bandpass", 1400, 0.8), lp = filt("lowpass", 160), e = gain(0);
+    bp.frequency.setValueAtTime(1400, t); bp.frequency.exponentialRampToValueAtTime(300, t + 2.5);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.45, t + 0.04); e.gain.setTargetAtTime(0, t + 0.15, 0.8);
+    const n = noiseSrc(t, t + 4); n.connect(bp); n.connect(lp); bp.connect(e); lp.connect(e); e.connect(pan);
+  }
+  /* Enemy missile passing overhead: an HRTF panner moves it front → above → behind. Elevation cues live
+     above 5 kHz, so it skips the parapet low-pass. Doppler on a tonal part, f·c/(c ∓ v) with v ≈ 150 m/s:
+     about +10 semitones coming, −6 going. Loudest at the closest pass. At most 3 HRTF voices at once. */
+  let skyBusy = [];
+  function flyover(t, dur, x0, x1, cutAt) {
+    const v = 150, tp = t + dur, end = cutAt || tp + 1.5;
+    skyBusy = skyBusy.filter((e) => e > t);
+    const p = ctx.createPanner(), hrtf = skyBusy.length < 3 && !!p.positionX;
+    skyBusy.push(end);
+    let out;
+    if (hrtf) {
+      p.panningModel = "HRTF"; p.distanceModel = "inverse"; p.refDistance = 25; p.rolloffFactor = 1;
+      p.positionX.setValueAtTime((x0 - 0.5) * 400, t); p.positionX.linearRampToValueAtTime((x1 - 0.5) * 400, tp + 1.5);
+      p.positionY.setValueAtTime(30, t); p.positionY.linearRampToValueAtTime(150, tp); p.positionY.linearRampToValueAtTime(60, tp + 1.5);
+      p.positionZ.setValueAtTime(-v * dur, t); p.positionZ.linearRampToValueAtTime(0, tp); p.positionZ.linearRampToValueAtTime(v * 1.5, tp + 1.5);
+      out = p;
+    } else { out = panAt(x0); out.pan.linearRampToValueAtTime(clampPan(x1), tp); }
+    out.connect(skyBus);
+    const e = gain(0);
+    if (hrtf) { e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(2.2, t + 0.6); }
+    else { e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.4, tp); }
+    if (cutAt) e.gain.setTargetAtTime(0, cutAt, 0.03); else e.gain.setTargetAtTime(0, tp + 0.3, 0.5);
+    e.connect(out);
+    const n = noiseSrc(t, end + 1), bp = filt("bandpass", 1000, 0.7); n.connect(bp); bp.connect(e);
+    const f0 = 300, tone = osc("sawtooth", f0 * 343 / (343 - v), t, end + 1), tlp = filt("lowpass", 2500), tg = gain(0.25);
+    tone.frequency.setTargetAtTime(f0 * 343 / (343 + v), tp - 0.1, 0.12);
+    tone.connect(tlp); tlp.connect(tg); tg.connect(e);
+  }
+  function distanceGain(d) { return Math.min(1, 350 / d); }
+  /* N-wave: a distant blast arrives as a jump up and a ramp through zero to its negative (Whitham 1952). */
+  let nwaveBuf = null;
+  function nwave() {
+    if (nwaveBuf) return nwaveBuf;
+    const sr = ctx.sampleRate, len = Math.floor(sr * 0.025); nwaveBuf = ctx.createBuffer(1, len, sr);
+    const d = nwaveBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = 1 - 2 * i / (len - 1);
+    return nwaveBuf;
+  }
+  function explosion(t, d, x) {
+    const level = distanceGain(d), tGround = t - d / SOUND_SPEED + d / 1500, tap = outTap(x, level, 0.25);
+    const n = noiseSrc(t, t + 3), lp = filt("lowpass", 300 + 2200 * Math.exp(-d / 900)), e = gain(0);
+    n.connect(lp); lp.connect(e); e.connect(tap);
+    /* Softer attack, softer still with distance: a near-instant attack is what triggers a startle. */
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.9, t + 0.02 + d / 40000); e.gain.setTargetAtTime(0, t + 0.06, 0.5);
+    if (d > 1200) {
+      const nw = ctx.createBufferSource(), ng = gain(0.6); nw.buffer = nwave(); nw.connect(ng); ng.connect(tap); nw.start(t);
+      const rb = noiseSrc(t, t + 5), rlp = filt("lowpass", 150), rg = gain(0), curve = new Float32Array(16);
+      for (let i = 0; i < 16; i++) curve[i] = 0.5 * (1 - i / 15) * (0.4 + 0.6 * rand());
+      rg.gain.setValueCurveAtTime(curve, t + 0.05, 2 + rand() * 2); rb.connect(rlp); rlp.connect(rg); rg.connect(tap);
+    }
+    /* Ground-borne thump and shake arrive before the airborne boom (≈1500 m/s through soil vs 343 in air). */
+    const thump = osc("sine", 70, tGround, tGround + 2), te = gain(0), thp = filt("highpass", 30);
+    thump.frequency.setValueAtTime(70, tGround); thump.frequency.exponentialRampToValueAtTime(28, tGround + 0.9);
+    thump.connect(thp); thp.connect(te); te.connect(master);
+    te.gain.setValueAtTime(0, tGround); te.gain.linearRampToValueAtTime(0.2 * level, tGround + 0.03); te.gain.setTargetAtTime(0, tGround + 0.08, 0.35);
+    if (d < 700) debris(tGround + 0.15, (700 - d) / 700);
+    /* Shallow duck: the record dips under a blast but never stops (owner feedback). */
+    duckGain.gain.setTargetAtTime(1 - 0.25 * level, t, 0.05);
+    duckGain.gain.setTargetAtTime(1, t + 0.35, 0.5);
+    visual.push({ kind: "shake", t: tGround, life: 0.5, amp: 6 * level });
+  }
+  /* Dirt trickling into the trench after a near hit: the refuge reacts, inside, close and dry. */
+  function debris(t, k) {
+    const count = 3 + Math.floor(rand() * 5);
+    for (let i = 0; i < count; i++) {
+      const s0 = t + rand() * 0.9, n = noiseSrc(s0, s0 + 0.3), bp = filt("bandpass", 2500 + rand() * 2500, 1.5);
+      const e = env(s0, 0.005, 0.06 * k * (0.4 + rand()), 0.002, 0.04), p = ctx.createStereoPanner(); p.pan.value = rand() * 1.2 - 0.6;
+      n.connect(bp); bp.connect(e); e.connect(p); p.connect(master); p.connect(roomVerb);
+    }
+  }
+  function laser(t, d, x) {
+    const tap = outTap(x, distanceGain(d) * 0.5, 0.12), shots = 3 + Math.floor(rand() * 4);
+    for (let i = 0; i < shots; i++) {
+      const s0 = t + i * (0.09 + rand() * 0.07), o = osc("square", 2600, s0, s0 + 0.4), bp = filt("bandpass", 1400, 2), e = env(s0, 0.02, 0.25, 0.005, 0.07);
+      o.frequency.setValueAtTime(2600, s0); o.frequency.exponentialRampToValueAtTime(260, s0 + 0.22);
+      o.connect(bp); bp.connect(e); e.connect(tap);
+    }
+  }
+  /* A robot step: alternating feet at different pitches, a body thump, then the hydraulic hiss of the leg resetting. */
+  function robotStep(t, d, x, foot) {
+    const tap = outTap(x, distanceGain(d) * 0.8, 0.2), f = (foot ? 600 : 800) * (0.85 + rand() * 0.5);
+    const n = noiseSrc(t, t + 0.4), bp = filt("bandpass", f, 6), e = env(t, 0.01, 0.5, 0.003, 0.06); n.connect(bp); bp.connect(e); e.connect(tap);
+    const th = osc("sine", 55 + rand() * 15, t, t + 0.6), te = env(t, 0.03, 0.5, 0.01, 0.1); th.connect(te); te.connect(tap);
+    const hs = t + 0.12, hn = noiseSrc(hs, hs + 0.6), hhp = filt("highpass", 3000), he = env(hs, 0.12, 0.05, 0.04, 0.08); hn.connect(hhp); hhp.connect(he); he.connect(tap);
+  }
+  /* A drop rings as a small bubble: its pitch rises, not falls (van den Doel 2005). Quiet and rare. */
+  function drip(t) {
+    const f = 1000 + rand() * 300, o = osc("sine", f, t, t + 0.25), e = gain(0);
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (2.4 + rand() * 0.6), t + 0.015);
+    o.connect(e); e.connect(master); e.connect(roomVerb);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.02, t + 0.003); e.gain.setTargetAtTime(0, t + 0.01, 0.03);
+  }
+  let nextDrip = 0;
+
+  function applyMix() {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    gramGain.gain.setTargetAtTime(+$("vMusic").value, now, 0.1);
+    /* Acoustic presets play a long-play record (wider band); 8 bits keeps the narrow 78 rpm horn. */
+    const orq = gramMode === "lp";
+    gramHP.frequency.setTargetAtTime(orq ? 90 : 260, now, 0.2);
+    gramLP.frequency.setTargetAtTime(orq ? 7000 : 3400, now, 0.2);
+    gramHonk.gain.setTargetAtTime(orq ? 2 : 5, now, 0.2);
+    const wallHz = 2400 * Math.pow(0.12, +$("vWall").value);
+    wallLP.frequency.setTargetAtTime(wallHz, now, 0.1); wallLPv.frequency.setTargetAtTime(wallHz, now, 0.1);
+    wowLfo.frequency.setTargetAtTime(orq ? 0.55 : 1.3, now, 0.2); wowDepth.gain.setTargetAtTime(orq ? 0.0005 : 0.0003, now, 0.2); /* 33 vs 78 rpm */
+    binGain.gain.setTargetAtTime($("bin").checked ? 0.05 : 0, now, 0.8);
+  }
+  document.querySelectorAll('input[name="noise"]').forEach((r) => r.addEventListener("change", applyNoise));
+  $("vNoise").addEventListener("input", () => { $("oNoise").textContent = Math.round(+$("vNoise").value * 100) + "%"; if (ctx) noiseGain.gain.setTargetAtTime(0.6 * +$("vNoise").value, ctx.currentTime, 0.1); });
+  ["vMusic", "vChaos", "vWall"].forEach((id) => $(id).addEventListener("input", () => {
+    const out = { vMusic: "oMusic", vChaos: "oChaos", vWall: "oWall" }[id];
+    $(out).textContent = Math.round(+$(id).value * 100) + "%"; applyMix();
+  }));
+  $("bin").addEventListener("change", applyMix);
+  /* Instruments panel: one select per role, built from the library. */
+  function describe(id) { $("instInfo").textContent = id === "ninguno" ? "Este papel queda en silencio." : INSTRUMENTS[id].desc; }
+  $("roles").innerHTML = ROLES.map((r) => `<div class="irow"><label for="inst-${r.id}">${r.label}</label><select id="inst-${r.id}">${
+    [...r.options, "ninguno"].map((k) => `<option value="${k}">${k === "ninguno" ? "Ninguno" : INSTRUMENTS[k].name}</option>`).join("")}</select></div>`).join("");
+  function applyPreset(name) {
+    const p = PRESETS[name]; gramMode = p.gram;
+    ROLES.forEach((r) => { $("inst-" + r.id).value = p[r.id]; });
+    describe(p.melodia); applyMix();
+  }
+  document.querySelectorAll('input[name="preset"]').forEach((r) => r.addEventListener("change", () => applyPreset(r.value)));
+  ROLES.forEach((r) => $("inst-" + r.id).addEventListener("change", (ev) => {
+    document.querySelectorAll('input[name="preset"]').forEach((x) => { x.checked = false; });
+    describe(ev.target.value);
+  }));
+  applyPreset("orquesta");
+
+  function tick() {
+    if (!running) return;
+    const now = ctx.currentTime;
+    for (let i = visual.length - 1; i >= 0; i--) if (visual[i].t + (visual[i].life || 0) + 4 < now) visual.splice(i, 1);
+    scheduleMusic(); scheduleOutside();
+    if (ctx.currentTime >= nextDrip) { drip(ctx.currentTime + 0.05); nextDrip = ctx.currentTime + 8 + rand() * 22; }
+  }
+  let timer = 0;
+  async function enter() {
+    if (running) return;
+    if (!ctx) { buildGraph(); await initPhysical(); }
+    await ctx.resume();
+    nextEighth = ctx.currentTime + 0.2; nextOutside = ctx.currentTime + 2.5; nextMissile = ctx.currentTime + 4; nextStep = ctx.currentTime + 1;
+    running = true; $("start").hidden = true; timer = setInterval(tick, 25); tick();
+  }
+  $("enter").addEventListener("click", enter);
+  $("pause").addEventListener("click", async () => {
+    if (!ctx) return;
+    if (running) {
+      running = false; clearInterval(timer); master.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+      await new Promise((r) => setTimeout(r, 150)); await ctx.suspend(); $("pause").textContent = "Seguir";
+    } else {
+      await ctx.resume(); master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.05);
+      running = true; timer = setInterval(tick, 25); $("pause").textContent = "Pausar";
+    }
+  });
+
+  /* ---------- picture ---------- */
+  const pr = rng(4), skyline = [], walkers = [], drops = [];
+  for (let x = 0; x < W; x += 18 + pr() * 40) skyline.push([x, HORIZON - 20 - pr() * 90, 14 + pr() * 40, pr() < 0.3]);
+  for (let i = 0; i < 4; i++) walkers.push({ x: 0.15 + i * 0.22 + pr() * 0.05, s: 0.6 + pr() * 0.6 });
+  for (let i = 0; i < 220; i++) drops.push([pr() * W, pr() * H, 6 + pr() * 10]);
+
+  function clock() { return ctx ? ctx.currentTime : performance.now() / 1000; }
+  function draw() {
+    const t = clock();
+    let shake = 0;
+    for (const v of visual) if (v.kind === "shake" && t >= v.t && t < v.t + v.life) shake = Math.max(shake, v.amp * (1 - (t - v.t) / v.life));
+    const sx = reduceMotion ? 0 : (Math.random() - 0.5) * shake, sy = reduceMotion ? 0 : (Math.random() - 0.5) * shake;
+    g.setTransform(1, 0, 0, 1, sx, sy);
+
+    let flash = 0, flashX = 0.5;
+    for (const v of visual) if ((v.kind === "impacto" || v.kind === "láser" || v.kind === "airburst") && t >= v.t && t < v.t + v.life) {
+      const k = 1 - (t - v.t) / v.life, f = (v.kind === "láser" ? 0.35 : 1) * k * k * Math.min(1, 900 / v.d);
+      if (f > flash) { flash = f; flashX = v.x; }
+    }
+    const sky = g.createLinearGradient(0, 0, 0, HORIZON);
+    sky.addColorStop(0, `rgb(${10 + flash * 60},${12 + flash * 30},${16 + flash * 10})`);
+    sky.addColorStop(1, `rgb(${28 + flash * 180},${24 + flash * 90},${26 + flash * 30})`);
+    g.fillStyle = sky; g.fillRect(-20, -20, W + 40, HORIZON + 20);
+
+    for (const v of visual) if (v.kind === "impacto" && t >= v.t && t < v.t + v.life) {
+      const age = t - v.t, x = v.x * W, r = 30 + age * 60, a = Math.max(0, 1 - age / v.life) * Math.min(1, 1200 / v.d);
+      const grad = g.createRadialGradient(x, HORIZON - 10, 0, x, HORIZON - 10, r * 2.2);
+      grad.addColorStop(0, `rgba(255,190,90,${0.9 * a})`); grad.addColorStop(0.4, `rgba(220,90,40,${0.5 * a})`); grad.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = grad; g.fillRect(x - r * 2.5, HORIZON - r * 2.5, r * 5, r * 3);
+      g.fillStyle = `rgba(40,36,34,${0.6 * a})`; g.beginPath(); g.arc(x + Math.sin(age) * 10, HORIZON - 30 - age * 40, 20 + age * 30, 0, Math.PI * 2); g.fill();
+    }
+    for (const v of visual) if (v.kind === "láser" && t >= v.t && t < v.t + v.life) {
+      const a = 1 - (t - v.t) / v.life, x = v.x * W;
+      g.strokeStyle = `rgba(224,70,58,${a})`; g.lineWidth = 2;
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + i * 14, HORIZON - 70 - i * 6); g.lineTo(x - 120 + v.seed * 240 + i * 30, HORIZON + 4); g.stroke(); }
+    }
+
+    g.fillStyle = `rgb(${14 + flash * 30},${14 + flash * 20},${16 + flash * 14})`;
+    for (const [x, y, w, broken] of skyline) { g.fillRect(x, y, w, HORIZON - y); if (broken) { g.clearRect(x + w * 0.3, y - 1, w * 0.3, 12); } }
+
+    walkers.forEach((wk, i) => {
+      const x = ((wk.x + t * 0.004 * (i % 2 ? 1 : -1)) % 1 + 1) % 1 * W, s = 38 * wk.s, by = HORIZON + 2, step = Math.sin(t * 3 + i) * 4;
+      g.fillStyle = `rgb(${8 + flash * 40},${8 + flash * 25},${10 + flash * 20})`;
+      g.fillRect(x - s * 0.5, by - s * 2.4, s, s * 0.8);
+      g.fillRect(x - s * 0.35 + step, by - s * 1.6, s * 0.18, s * 1.6); g.fillRect(x + s * 0.17 - step, by - s * 1.6, s * 0.18, s * 1.6);
+      const eye = 0.6 + 0.4 * Math.sin(t * 2 + i);
+      g.fillStyle = `rgba(224,70,58,${eye})`; g.fillRect(x - s * 0.25, by - s * 2.15, s * 0.5, s * 0.12);
+    });
+    const dx = ((t * 0.02) % 1.4 - 0.2) * W, dy = HORIZON * 0.35 + Math.sin(t * 0.5) * 20;
+    if (Math.floor(t * 2) % 2 === 0) { g.fillStyle = "rgba(224,70,58,0.9)"; g.beginPath(); g.arc(dx, dy, 3, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = "rgba(111,195,201,0.06)"; g.beginPath(); g.moveTo(dx, dy); g.lineTo(dx - 90, HORIZON); g.lineTo(dx + 90, HORIZON); g.closePath(); g.fill();
+
+    for (const v of visual) if (v.kind === "misil" && t >= v.t && t < v.t + v.life) {
+      const p = (t - v.t) / v.life, human = v.side === "h";
+      g.lineCap = "round";
+      for (let i = 0; i < 14; i++) {
+        const a = Math.max(0, p - 0.012 * (i + 1)), b = Math.max(0, p - 0.012 * i);
+        const [ax, ay] = pathAt(v, a), [bx, by] = pathAt(v, b);
+        g.strokeStyle = `rgba(200,200,200,${0.35 * (1 - i / 14)})`; g.lineWidth = (human ? 3 : 2 + 4 * Math.pow(p, 1.8)) * (1 - i / 20);
+        g.beginPath(); g.moveTo(ax * W, ay * H); g.lineTo(bx * W, by * H); g.stroke();
+      }
+      const [hx, hy] = pathAt(v, p), size = human ? 3.5 - 1.5 * p : 2 + 6 * Math.pow(p, 1.8);
+      const glow = g.createRadialGradient(hx * W, hy * H, 0, hx * W, hy * H, size * 4);
+      glow.addColorStop(0, human ? "rgba(255,240,200,1)" : "rgba(255,120,100,1)"); glow.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = glow; g.beginPath(); g.arc(hx * W, hy * H, size * 4, 0, Math.PI * 2); g.fill();
+    }
+    for (const v of visual) if (v.kind === "airburst" && t >= v.t && t < v.t + v.life) {
+      const age = t - v.t, a = 1 - age / v.life, r = 20 + age * 90, x = v.x * W, y = v.y * H;
+      const burst = g.createRadialGradient(x, y, 0, x, y, r);
+      burst.addColorStop(0, `rgba(255,230,170,${a})`); burst.addColorStop(0.5, `rgba(230,120,50,${0.5 * a})`); burst.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = burst; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+
+    g.fillStyle = "#17140f"; g.beginPath(); g.moveTo(-20, HORIZON - 6);
+    for (let x = -20; x <= W + 20; x += 40) g.quadraticCurveTo(x + 20, HORIZON - 34 - (x * 7 % 13), x + 40, HORIZON - 8);
+    g.lineTo(W + 20, H + 20); g.lineTo(-20, H + 20); g.closePath(); g.fill();
+    g.fillStyle = "#211c15";
+    for (let x = -10; x < W; x += 92) { g.beginPath(); g.ellipse(x + 46, HORIZON - 16, 48, 16, 0, 0, Math.PI * 2); g.fill(); }
+
+    const lampX = W * 0.18, lampY = H * 0.62, flick = 0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3);
+    const glow = g.createRadialGradient(lampX, lampY, 4, lampX, lampY, 420 * flick);
+    glow.addColorStop(0, `rgba(232,162,58,${0.55 * flick})`); glow.addColorStop(1, "rgba(232,162,58,0)");
+    g.fillStyle = glow; g.fillRect(0, HORIZON, W, H - HORIZON);
+    g.fillStyle = "#3a2a18"; for (let x = 0; x < W; x += 140) g.fillRect(x, HORIZON + 10, 14, H);
+    g.fillStyle = `rgba(255,214,140,${flick})`; g.fillRect(lampX - 6, lampY - 14, 12, 18);
+    g.strokeStyle = "#1a1510"; g.lineWidth = 3; g.strokeRect(lampX - 9, lampY - 18, 18, 26);
+
+    const gx = W * 0.74, gy = H * 0.86;
+    g.fillStyle = "#2b1d10"; g.fillRect(gx - 90, gy - 10, 180, 80);
+    g.fillStyle = "#3d2a17"; g.fillRect(gx - 70, gy - 40, 140, 32);
+    g.fillStyle = "#1c130a"; g.beginPath(); g.ellipse(gx, gy - 42, 56, 8, 0, 0, Math.PI * 2); g.fill();
+    g.save(); g.translate(gx, gy - 42); g.rotate(running ? t * 8.2 : 0); g.fillStyle = "#0b0805"; g.fillRect(-50, -2, 100, 4); g.restore();
+    g.strokeStyle = "#b8893f"; g.lineWidth = 4; g.beginPath(); g.moveTo(gx + 40, gy - 44); g.lineTo(gx + 70, gy - 110); g.stroke();
+    const horn = g.createLinearGradient(gx + 40, gy - 230, gx + 200, gy - 100);
+    horn.addColorStop(0, "#d6a656"); horn.addColorStop(1, "#6e4a1c");
+    g.fillStyle = horn; g.beginPath(); g.moveTo(gx + 66, gy - 112); g.quadraticCurveTo(gx + 120, gy - 150, gx + 210, gy - 235);
+    g.quadraticCurveTo(gx + 230, gy - 120, gx + 76, gy - 104); g.closePath(); g.fill();
+
+    if (!reduceMotion) {
+      g.strokeStyle = "rgba(170,180,190,0.22)"; g.lineWidth = 1;
+      for (const d of drops) { d[1] += d[2]; if (d[1] > H) { d[1] = -10; d[0] = Math.random() * W; } g.beginPath(); g.moveTo(d[0], d[1]); g.lineTo(d[0] - 2, d[1] + d[2]); g.stroke(); }
+    }
+    const vig = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95);
+    vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(0,0,0,0.65)");
+    g.fillStyle = vig; g.fillRect(-20, -20, W + 40, H + 40);
+
+    for (let i = visual.length - 1; i >= 0; i--) if (visual[i].t + (visual[i].life || 0) + 4 < t) visual.splice(i, 1);
+    updateText(t); drawScope();
+    requestAnimationFrame(draw);
+  }
+  /* ---------- video recording: the scene (+ optional Fourier view) and the master output, in real time ----------
+     MediaRecorder on a 1920×1080 composite canvas plus a MediaStream tap after the limiter. Prefers MP4 (H.264/AAC),
+     falls back to WebM (VP9/Opus); YouTube takes either. */
+  const rec = { recorder: null, chunks: [], started: 0, end: 0, timer: 0 };
+  function recordingType() {
+    for (const t of ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"])
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+    return "";
+  }
+  function compose(og, withScope, elapsed) {
+    og.drawImage(canvas, 0, 0, 1920, 1080);
+    if (withScope) { og.globalAlpha = 0.9; og.drawImage(sc, 32, 1080 - 330 - 32, 960, 330); /* bottom left: the gramophone stays visible */ og.globalAlpha = 1; }
+    if (elapsed < 12) { /* title card for the first seconds */
+      og.globalAlpha = Math.max(0, Math.min(1, elapsed / 1.5, (12 - elapsed) / 2)); og.fillStyle = "#d9d4c7";
+      og.font = "64px 'Special Elite', 'Courier New', monospace"; og.fillText("Trinchera, invierno de 2049", 96, 150);
+      og.font = "30px Inter, system-ui, sans-serif"; og.fillText("Sinfonía blues n.º 1 · todo el sonido se calcula en vivo", 96, 205);
+      og.globalAlpha = 1;
+    }
+  }
+  function mmss(sec) { sec = Math.max(0, Math.round(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
+  function updateRecUI() {
+    if (rec.recorder) {
+      const el = (performance.now() - rec.started) / 1000;
+      $("recBtn").textContent = "Detener y guardar"; $("recInfo").textContent = `Grabando ${mmss(el)} de ${mmss((rec.end - rec.started) / 1000)}. No cierres esta pestaña.`;
+    } else $("recBtn").textContent = "Grabar";
+  }
+  async function startRecording(minutes, withScope) {
+    if (rec.recorder) return;
+    const type = recordingType();
+    if (!type) { $("recInfo").textContent = "Este navegador no puede grabar video; prueba con Chrome."; return; }
+    await enter();
+    const out = document.createElement("canvas"); out.width = 1920; out.height = 1080;
+    const og = out.getContext("2d"), audio = ctx.createMediaStreamDestination(); limiterNode.connect(audio);
+    const stream = new MediaStream([...out.captureStream(30).getVideoTracks(), ...audio.stream.getAudioTracks()]);
+    const r = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 3_000_000, audioBitsPerSecond: 192_000 });
+    rec.chunks = []; r.ondataavailable = (e) => { if (e.data.size) rec.chunks.push(e.data); };
+    r.onstop = () => {
+      clearInterval(rec.timer); limiterNode.disconnect(audio);
+      const mins = Math.max(1, Math.round((performance.now() - rec.started) / 60000)), ext = type.startsWith("video/mp4") ? "mp4" : "webm";
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(rec.chunks, { type }));
+      a.download = `trinchera-${mins}min-${new Date().toISOString().slice(0, 10)}.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove(); rec.chunks = [];
+      rec.recorder = null; updateRecUI(); $("recInfo").textContent = `Listo: se descargó ${a.download}.`; document.title = "Trinchera 2049 · listo";
+    };
+    rec.started = performance.now(); rec.end = rec.started + minutes * 60000; rec.recorder = r;
+    r.start(10000);
+    rec.timer = setInterval(() => {
+      compose(og, withScope, (performance.now() - rec.started) / 1000);
+      if (performance.now() >= rec.end && r.state === "recording") r.stop();
+      updateRecUI();
+    }, 1000 / 30);
+  }
+  $("recBtn").addEventListener("click", () => { if (rec.recorder) rec.recorder.stop(); else startRecording(+$("recMin").value, $("recScope").checked); });
+
+  /* ---------- the band in Fourier: per-role waveform + log-frequency spectrum ---------- */
+  const sc = $("scope"), sg = sc.getContext("2d"), SW = sc.width, SH = sc.height, LANE = SH / 5, WAVE_W = 300;
+  const F_LO = 40, F_HI = 8000, tbuf = new Float32Array(4096), fbuf = new Float32Array(2048);
+  function fx(f) { return WAVE_W + 24 + (SW - WAVE_W - 40) * Math.log(f / F_LO) / Math.log(F_HI / F_LO); }
+  function drawScope() {
+    sg.fillStyle = "#090b0a"; sg.fillRect(0, 0, SW, SH);
+    sg.font = "12px 'IBM Plex Mono', ui-monospace, monospace"; sg.textBaseline = "alphabetic";
+    for (const f of [55, 110, 220, 440, 880, 1760, 3520, 7040]) {
+      const x = fx(f); sg.fillStyle = "#1a1f1b"; sg.fillRect(x, 0, 1, SH);
+      sg.fillStyle = "#5d5a50"; sg.fillText(f >= 1000 ? (f / 1000).toFixed(2).replace(/\.?0+$/, "") + " k" : String(f), x + 3, SH - 4);
+    }
+    ROLES.forEach((r, i) => {
+      const y0 = i * LANE, a = analysers[r.id], id = roleInstrument(r.id);
+      sg.fillStyle = "#2a302b"; sg.fillRect(0, y0, SW, 1);
+      sg.fillStyle = "#d9d4c7"; sg.fillText(`${r.label} · ${id === "ninguno" ? "en silencio" : INSTRUMENTS[id].name}`, 10, y0 + 17);
+      if (!a || !running) return;
+      a.getFloatTimeDomainData(tbuf);
+      let start = 0, m = 0;
+      for (let k = 1; k < 2048; k++) if (tbuf[k - 1] < 0 && tbuf[k] >= 0) { start = k; break; } /* trigger on a rising zero crossing: a steady picture */
+      for (let k = 0; k < 1024; k++) m = Math.max(m, Math.abs(tbuf[start + k]));
+      const mid = y0 + LANE / 2 + 8;
+      sg.strokeStyle = m > 0.0005 ? "#e8a23a" : "#3a3a33"; sg.lineWidth = 1.5; sg.beginPath();
+      for (let k = 0; k < 1024; k++) { const x = 10 + k / 1023 * (WAVE_W - 20), y = mid - (m > 0.0005 ? tbuf[start + k] / m : 0) * LANE * 0.3; k ? sg.lineTo(x, y) : sg.moveTo(x, y); }
+      sg.stroke();
+      a.getFloatFrequencyData(fbuf);
+      const binHz = ctx.sampleRate / a.fftSize, b0 = Math.ceil(F_LO / binHz), b1 = Math.min(fbuf.length - 2, Math.floor(F_HI / binHz)), base = y0 + LANE - 6;
+      const yOf = (db) => base - Math.max(0, Math.min(1, (db + 110) / 85)) * (LANE - 30);
+      sg.beginPath(); sg.moveTo(fx(b0 * binHz), base);
+      let best = b0;
+      for (let b = b0; b <= b1; b++) { sg.lineTo(fx(b * binHz), yOf(fbuf[b])); if (fbuf[b] > fbuf[best]) best = b; }
+      sg.lineTo(fx(b1 * binHz), base); sg.closePath();
+      sg.fillStyle = "rgba(232,162,58,0.22)"; sg.fill(); sg.strokeStyle = "rgba(232,162,58,0.9)"; sg.lineWidth = 1; sg.stroke();
+      if (fbuf[best] > -80) {
+        /* Parabolic interpolation on the dB peak gives sub-bin frequency (Smith & Serra 1987). */
+        const al = fbuf[best - 1], be = fbuf[best], ga = fbuf[best + 1], off = (al - ga) / (2 * (al - 2 * be + ga) || 1);
+        const hz = (best + off) * binHz, x = fx(hz);
+        sg.fillStyle = "#6fc3c9"; sg.fillRect(x, y0 + 24, 1, LANE - 30); sg.fillText(`${hz.toFixed(1)} Hz`, Math.min(x + 4, SW - 80), y0 + 34);
+      }
+    });
+  }
+  let lastChord = "", lastNote = "";
+  function updateText(t) {
+    for (const v of visual) { if (v.t > t) continue; if (v.kind === "chord") lastChord = v.text; if (v.kind === "note") lastNote = v.text; }
+    if (running) {
+      $("hudMusic").textContent = `gramófono · ${lastNote || "—"}`;
+      $("chordInfo").textContent = lastChord || "Acorde 4:5:6:7 (séptima armónica)";
+      const pending = log.find((e) => e.tAud > t);
+      $("hudOut").textContent = pending ? `${pending.kind} a ${(pending.d / 1000).toFixed(1)} km · llega en ${(pending.tAud - t).toFixed(1)} s` : "afuera · silencio tenso";
+      $("log").innerHTML = log.map((e) => {
+        const left = e.tAud - t;
+        return `<li class="${left <= 0 ? "arrived" : ""}"><span>${e.kind} · ${(e.d / 1000).toFixed(2)} km</span><span>${left > 0 ? "llega en " + left.toFixed(1) + " s" : "llegó"}</span></li>`;
+      }).join("");
+    }
+  }
+  requestAnimationFrame(draw);
+
+  const q = new URLSearchParams(location.search);
+  const setRange = (id, out, v) => { if (v === null || isNaN(+v)) return; $(id).value = v; $(out).textContent = Math.round(+v * 100) + "%"; };
+  setRange("vChaos", "oChaos", q.get("caos")); setRange("vWall", "oWall", q.get("parapeto")); setRange("vNoise", "oNoise", q.get("nivelruido"));
+  if (PRESETS[q.get("preset")]) { document.querySelector(`input[name="preset"][value="${q.get("preset")}"]`).checked = true; applyPreset(q.get("preset")); }
+  const ruido = document.querySelector(`input[name="noise"][value="${q.get("ruido")}"]`); if (ruido) ruido.checked = true;
+  if (q.get("orq") === "1") $("orch").checked = true;
+  if (q.get("auto") === "1") {
+    if (q.has("grabar")) startRecording(Math.max(0.1, +q.get("grabar") || 60), q.get("fourier") !== "0");
+    else enter();
+  }
+})();
+</script>

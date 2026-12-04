@@ -1,0 +1,14 @@
+[package]
+name = "gooz-physical-wasm"
+description = "WebAssembly bridge: gooz-physical's live voices for an AudioWorklet (R-0055)"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[lib]
+# cdylib: the .wasm module for the browser; rlib: host tests call the same functions.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+gooz-physical.workspace = true

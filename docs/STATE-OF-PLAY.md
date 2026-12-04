@@ -2,9 +2,10 @@
 
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
-> **Next action**: Gustavo reviews R-0055 (WASM bridge: requirement +
-> SPEC-0055) and answers its four open questions — notably whether the
-> trench demo moves into this public repo.
+> **Next action**: owner's pick — more physical models (flute, harp/guitar,
+> brass, timpani, piano), or M10's scene work (R-0047 scene model,
+> R-0048 occlusion). R-0054 and R-0055 are done: the trench demo in
+> `demos/trinchera/` plays the Rust physical instruments live.
 
 ## Where the project is
 

@@ -7,6 +7,7 @@ members = [
     "crates/gooz-synth",
     "crates/gooz-spectral",
     "crates/gooz-physical",
+    "crates/gooz-physical-wasm",
     "crates/gooz-session",
     "crates/gooz-model",
     "crates/gooz-lyrics",

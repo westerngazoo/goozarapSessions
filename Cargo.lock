@@ -797,6 +797,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "gooz-physical-wasm"
+version = "0.1.0"
+dependencies = [
+ "gooz-physical",
+]
+
+[[package]]
 name = "gooz-ratio"
 version = "0.1.0"
 
