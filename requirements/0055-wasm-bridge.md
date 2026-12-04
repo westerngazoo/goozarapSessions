@@ -1,11 +1,11 @@
 # R-0055 — Physical instruments in the browser: WASM bridge
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M10 — Refuge scenes
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-04
 - **Depends on:** R-0054 (`gooz-physical`)
-- **Realized by:** SPEC-0055 (Draft)
+- **Realized by:** SPEC-0055 (Accepted)
 - **Verified by:** acceptance tests derived from the ACs below, a browser smoke run, and a listening run in the demo
 
 ## 1. Statement
@@ -74,33 +74,19 @@ sync; compiling the crate keeps one.
 
 ## 5. Open questions
 
-Recommendations in **bold**; settled when the owner reviews this PR.
-
-1. **Where the demo lives.** The repository is **public**. **Bring the
-   demo into the repo (`demos/trinchera/`) with a build script that
-   embeds the WASM**, so the instrument build and the page are
-   reproducible together; or keep it in the owner's session folder and
-   copy the built module in by hand. (Bringing it in publishes the demo.)
-2. **Binding style.** **Plain `extern "C"` exports with one engine per
-   module instance and no `wasm-bindgen`** (no new dependency, no
-   generated JavaScript, no `unsafe`: the engine lives in a thread-local
-   and JavaScript reads one fixed output buffer); or `wasm-bindgen`
-   (rejected alternative: a dependency and generated glue that is awkward
-   inside an `AudioWorkletGlobalScope`).
-3. **CI.** **Add a `wasm32-unknown-unknown` release build of the bridge to
-   CI** so a change to `gooz-physical` that breaks the browser build is
-   caught; this edits `.github/workflows/ci.yml`.
-4. **The demo's instrument choice.** **Add "físico" violin, cello,
-   contrabass and clarinet to the library and make the Orquesta preset use
-   them**; keep the oscillator voices for "8 bits", "Espacio" and as a
-   fallback when WebAssembly is unavailable.
+None — settled in the decision log (the owner took the four recommendations).
 
 ## 6. Decision log
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
 | 2026-12-04 | **Compile `gooz-physical` to WebAssembly and run it in an `AudioWorklet`** | Owner: "Sí, puente WASM". One implementation (ADR-004 §4). |
+| 2026-12-04 | **The demo moves into the public repo** under `demos/trinchera/`, with a build script | Owner accepted; the page and the instrument build become reproducible together. |
+| 2026-12-04 | **Plain `extern "C"` exports, thread-local engine, no `wasm-bindgen`** | No new dependency, no generated glue, no `unsafe`. |
+| 2026-12-04 | **CI builds the bridge for `wasm32-unknown-unknown`** | Catches a `gooz-physical` change that breaks the browser build. Owner approved the `ci.yml` edit. |
+| 2026-12-04 | **The Orquesta preset uses the physical voices**; oscillators stay for 8 bits, Espacio and as a fallback | The point of the bridge, with a safe fallback. |
 
 ## Changelog
 
 - 2026-12-04 — created as Draft with four open questions.
+- 2026-12-04 — accepted: the owner took the four recommendations ("Sí, acepto y sigue").

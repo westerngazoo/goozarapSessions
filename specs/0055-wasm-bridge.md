@@ -1,6 +1,6 @@
 # SPEC-0055 — Physical instruments in the browser: WASM bridge
 
-- **Status:** Draft — written on the recommended answers to R-0055 §5; revised if the owner picks otherwise
+- **Status:** Accepted — owner took R-0055's recommendations on 2026-12-04
 - **Realizes:** R-0055
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-04
@@ -135,7 +135,7 @@ New instruments, Web MIDI, SIMD, worklet threads, the Tauri shell.
 
 ## 5. Open questions
 
-None of its own; R-0055 §5 assumed at its recommendations.
+None; R-0055 §5 settled at its recommendations on 2026-12-04.
 
 ## 6. Acceptance criteria mapping
 
@@ -172,3 +172,4 @@ None of its own; R-0055 §5 assumed at its recommendations.
 ## Changelog
 
 - 2026-12-04 — created as Draft.
+- 2026-12-04 — accepted with R-0055.
