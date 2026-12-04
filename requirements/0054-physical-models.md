@@ -122,3 +122,4 @@ None — settled in the decision log (the owner took the four recommendations).
 
 - 2026-12-04 — created as Draft with four open questions.
 - 2026-12-04 — accepted: the owner took the four recommendations ("Sí, acepto y sigue").
+- 2026-12-04 — done: A/B listening run against the demo's oscillator violin; owner's verdict "Mejor" (better), merge approved.

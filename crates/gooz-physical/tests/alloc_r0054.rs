@@ -1,0 +1,61 @@
+//! R-0054 AC10: nothing allocates after construction (R2 standard, so the
+//! future live/WASM path can call `fill` from an audio callback).
+//!
+//! A counting global allocator wraps the system one; this file is its own test
+//! binary so no other test's allocations interfere, and it has one test.
+
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use gooz_physical::{
+    BowedParams, BowedString, Clarinet, ClarinetParams, Note, Pitch, Ratio, StringPreset, Voice,
+};
+
+struct Counting;
+
+static ALLOCATIONS: AtomicUsize = AtomicUsize::new(0);
+
+// SAFETY: delegates every call to `System`, which upholds the `GlobalAlloc`
+// contract; the counter is a relaxed atomic with no effect on the allocation.
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        ALLOCATIONS.fetch_add(1, Ordering::Relaxed);
+        // SAFETY: same layout the caller passed, forwarded unchanged.
+        unsafe { System.alloc(layout) }
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        // SAFETY: `ptr` came from `System.alloc` with this `layout` (via `alloc` above).
+        unsafe { System.dealloc(ptr, layout) }
+    }
+}
+
+#[global_allocator]
+static GLOBAL: Counting = Counting;
+
+#[test]
+fn fill_never_allocates() {
+    let r = |n, d| Pitch::Ratio {
+        ratio: Ratio::new(n, d).expect("ratio"),
+        root_hz: 220.0,
+    };
+    let mut phrase = vec![
+        Note::new(r(1, 1), 0.0, 1.0),
+        Note::new(r(7, 6), 1.0, 1.0),
+        Note::new(r(3, 2), 2.5, 1.0),
+    ];
+    phrase[2].glide_secs = 0.3;
+    let mut voices: Vec<Box<dyn Voice>> = vec![
+        Box::new(
+            BowedString::new(&phrase, &BowedParams::new(StringPreset::Violin), 48_000)
+                .expect("valid"),
+        ),
+        Box::new(Clarinet::new(&phrase, &ClarinetParams::new(), 48_000).expect("valid")),
+    ];
+    let mut block = vec![0.0f32; 512];
+    for v in &mut voices {
+        let before = ALLOCATIONS.load(Ordering::Relaxed);
+        while v.fill(&mut block) > 0 {}
+        let after = ALLOCATIONS.load(Ordering::Relaxed);
+        assert_eq!(after, before, "fill allocated {} times", after - before);
+    }
+}

@@ -2,9 +2,9 @@
 
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
-> **Next action**: Gustavo reviews R-0054 (physical-model instruments:
-> requirement, SPEC-0054, ADR-004) and answers its four open questions;
-> then Red tests for SPEC-0054 in the new crate `gooz-physical`.
+> **Next action**: pick the next step for the instruments — the WASM
+> bridge that puts `gooz-physical` in the browser demo, or the next
+> models (flute, harp/guitar, brass, timpani, piano).
 
 ## Where the project is
 
@@ -37,14 +37,16 @@ Branch `R-0043-studio-view` has a requirement draft only (no PR); parked.
 3. **R-0046 Spectrum view** — show the partials of what is playing, so
    the math is visible.
 
-## In discussion — R-0054 physical-model instruments
+## Done — R-0054 physical-model instruments
 
 The owner prototyped M10 as a browser demo (a WWI-style trench in 2049,
 gramophone orchestra inside, war outside) and judged the oscillator
 instruments not faithful. Decision: physical modelling
 ([ADR-004](adr/ADR-004-physical-modelling.md)), starting with the bowed
 string (violin, cello, contrabass) and the clarinet as digital
-waveguides. A WASM bridge will later put the same instruments in the
+waveguides. Implemented in `crates/gooz-physical` with every acceptance
+test green; the owner's A/B verdict on 2026-12-04 was "better" than the
+demo's oscillator violin. A WASM bridge will later put the same instruments in the
 demo. The demo itself lives outside the repo, in the owner's session
 folder.
 

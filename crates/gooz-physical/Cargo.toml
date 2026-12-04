@@ -1,0 +1,16 @@
+[package]
+name = "gooz-physical"
+description = "Physical-model instruments: digital waveguides with bow and reed exciters (R-0054)"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+gooz-ratio.workspace = true
+
+[dev-dependencies]
+# Tests measure spectra; the example writes WAV files. Neither edge is a
+# normal dependency, so gooz-physical stays pure (INV-6).
+rustfft = "6"
+gooz-session.workspace = true

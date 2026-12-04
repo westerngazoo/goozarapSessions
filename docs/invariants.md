@@ -49,7 +49,9 @@ the candidate (see STATE-OF-PLAY).
 > satisfies `|x| ≤ 1.0`.
 
 **Rule**: R5. **Tests**: `gooz-dsp/tests/acceptance_r0038.rs` (finite +
-bounded). `gooz-synth/src/mix.rs` peak-normalizes stems. *Gap:* not yet
+bounded); `gooz-physical/tests/acceptance_r0054.rs` (AC8: every
+instrument at full dynamics, and a 10-minute render, stay in `(−1, 1)`;
+the voices end in a soft clip whose ceiling is 0.999). `gooz-synth/src/mix.rs` peak-normalizes stems. *Gap:* not yet
 asserted for every renderer (sampler NaN fix in R-0039 shows why it
 matters).
 
@@ -66,8 +68,8 @@ audited when touched.
 ### INV-6 · Dependencies point inward
 
 > Normal (non-dev) dependencies: `gooz-ratio` depends on no workspace
-> crate; `gooz-dsp`, `gooz-audio` and `gooz-spectral` only on
-> `gooz-ratio`; `gooz-synth` on `gooz-dsp` + `gooz-ratio`; only
+> crate; `gooz-dsp`, `gooz-audio`, `gooz-spectral` and `gooz-physical`
+> only on `gooz-ratio`; `gooz-synth` on `gooz-dsp` + `gooz-ratio`; only
 > `gooz-lyrics` depends on `gooz-model`; no crate depends on
 > `gooz-session` or the app. No cycles. Dev-dependencies (tests,
 > examples) may point outward — e.g. `gooz-spectral`'s CLI example uses
