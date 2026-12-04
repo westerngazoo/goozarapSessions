@@ -209,3 +209,4 @@ None; R-0055 §5 settled at its recommendations on 2026-12-04.
 - 2026-12-04 — created as Draft.
 - 2026-12-04 — accepted with R-0055.
 - 2026-12-04 — amended from the implementation (§Amendments).
+- 2026-12-04 — AC7 signed off: owner's listening verdict in the demo is "Bien".

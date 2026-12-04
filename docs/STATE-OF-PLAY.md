@@ -2,10 +2,10 @@
 
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
-> **Next action**: Gustavo listens to the trench demo with the physical
-> instruments (Orquesta and Cámara presets) and gives the R-0055 verdict;
-> then the implementation PR merges. The demo now lives in
-> `demos/trinchera/` (`build.sh` → `dist/trinchera.html`).
+> **Next action**: owner's pick — more physical models (flute, harp/guitar,
+> brass, timpani, piano), or M10's scene work (R-0047 scene model,
+> R-0048 occlusion). R-0054 and R-0055 are done: the trench demo in
+> `demos/trinchera/` plays the Rust physical instruments live.
 
 ## Where the project is
 
