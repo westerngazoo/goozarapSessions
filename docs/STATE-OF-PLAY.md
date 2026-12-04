@@ -2,9 +2,9 @@
 
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
-> **Next action**: pick the next step for the instruments — the WASM
-> bridge that puts `gooz-physical` in the browser demo, or the next
-> models (flute, harp/guitar, brass, timpani, piano).
+> **Next action**: Gustavo reviews R-0055 (WASM bridge: requirement +
+> SPEC-0055) and answers its four open questions — notably whether the
+> trench demo moves into this public repo.
 
 ## Where the project is
 
