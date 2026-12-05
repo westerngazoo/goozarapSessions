@@ -1,6 +1,6 @@
 [package]
 name = "gooz-physical"
-description = "Physical-model instruments: digital waveguides with bow and reed exciters (R-0054)"
+description = "Physical-model instruments: digital waveguides with bow, reed, jet and pluck exciters (R-0054, R-0056)"
 version.workspace = true
 edition.workspace = true
 repository.workspace = true

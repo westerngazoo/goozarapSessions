@@ -167,7 +167,7 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0053 | Blues symphony: an original orchestral piece on a 7-limit blues ratio set (1:1 7:6 4:3 7:5 3:2 7:4 2:1) in a "Mozart meets Hendrix" style — sonata form and Alberti bass, ratio bends and distortion, cadences that land on 7:4. First scene: *Viajando por el espacio, estudiando con el clon maligno de Mozart y Hendrix* (a homage, not attributed to them) | SPEC-0053 | Backlog |
 | R-0054 | Physical-model instruments: bowed string (violin, cello, contrabass) and clarinet as digital waveguides with bow and reed exciters, legato phrases with glides and vibrato, in tune to ±3 cents ([ADR-004](docs/adr/ADR-004-physical-modelling.md)) | SPEC-0054 | Done |
 | R-0055 | Physical instruments in the browser: `gooz-physical` compiled to WebAssembly and played live from an `AudioWorklet` in the trench demo (legato, several voices, works from `file://`) | SPEC-0055 | Done |
-| R-0056 | Physical-model flute (jet drive, open tube) and plucked strings (extended Karplus–Strong: harp, nylon guitar), live and in the demo | SPEC-0056 | Accepted |
+| R-0056 | Physical-model flute (jet drive, open tube) and plucked strings (extended Karplus–Strong: harp, nylon guitar), live and in the demo | SPEC-0056 | Done |
 | R-0057 | Physical-model horn (lip reed) and timpani (modal membrane) | — | Backlog |
 | R-0058 | Physical-model piano (felt hammer, unison strings, soundboard) | — | Backlog |
 

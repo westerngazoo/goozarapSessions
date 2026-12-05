@@ -8,7 +8,8 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use gooz_physical::{
-    BowedParams, BowedString, Clarinet, ClarinetParams, Note, Pitch, Ratio, StringPreset, Voice,
+    BowedParams, BowedString, Clarinet, ClarinetParams, Flute, FluteParams, Note, Pitch,
+    PluckedParams, PluckedPreset, PluckedString, Ratio, StringPreset, Voice,
 };
 
 struct Counting;
@@ -44,12 +45,36 @@ fn fill_never_allocates() {
         Note::new(r(3, 2), 2.5, 1.0),
     ];
     phrase[2].glide_secs = 0.3;
+    // The flute plays it an octave up (its range starts at C4).
+    let high: Vec<Note> = phrase
+        .iter()
+        .map(|n| match n.pitch {
+            Pitch::Ratio { ratio, .. } => Note {
+                pitch: Pitch::Ratio {
+                    ratio,
+                    root_hz: 440.0,
+                },
+                ..*n
+            },
+            Pitch::Hz(_) => *n,
+        })
+        .collect();
     let mut voices: Vec<Box<dyn Voice>> = vec![
         Box::new(
             BowedString::new(&phrase, &BowedParams::new(StringPreset::Violin), 48_000)
                 .expect("valid"),
         ),
         Box::new(Clarinet::new(&phrase, &ClarinetParams::new(), 48_000).expect("valid")),
+        // R-0056: the flute and the bending guitar (the harp cannot take this phrase's glide).
+        Box::new(Flute::new(&high, &FluteParams::new(), 48_000).expect("valid")),
+        Box::new(
+            PluckedString::new(
+                &phrase,
+                &PluckedParams::new(PluckedPreset::NylonGuitar),
+                48_000,
+            )
+            .expect("valid"),
+        ),
     ];
     let mut block = vec![0.0f32; 512];
     for v in &mut voices {
@@ -63,13 +88,22 @@ fn fill_never_allocates() {
     let mut violin =
         BowedString::live(&BowedParams::new(StringPreset::Violin), 48_000, 64).expect("live");
     let mut clarinet = Clarinet::live(&ClarinetParams::new(), 48_000, 64).expect("live");
+    let mut flute = Flute::live(&FluteParams::new(), 48_000, 64).expect("live");
+    let mut harp =
+        PluckedString::live(&PluckedParams::new(PluckedPreset::Harp), 48_000, 64).expect("live");
     let before = ALLOCATIONS.load(Ordering::Relaxed);
     for (i, n) in phrase.iter().enumerate() {
         violin.schedule(n).expect("schedulable");
         clarinet.schedule(n).expect("schedulable");
+        flute.schedule(&high[i]).expect("schedulable");
+        let mut plain = *n;
+        plain.glide_secs = 0.0;
+        harp.schedule(&plain).expect("schedulable");
         for _ in 0..(i + 1) * 100 {
             violin.fill(&mut block[..128]);
             clarinet.fill(&mut block[..128]);
+            flute.fill(&mut block[..128]);
+            harp.fill(&mut block[..128]);
         }
     }
     let after = ALLOCATIONS.load(Ordering::Relaxed);

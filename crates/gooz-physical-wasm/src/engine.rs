@@ -1,13 +1,13 @@
-//! The engine behind the exports: up to eight live voices and one output
+//! The engine behind the exports: up to sixteen live voices and one output
 //! buffer, allocated at setup and never resized (R-0055 AC3).
 
 use gooz_physical::{
-    BowedParams, BowedString, Clarinet, ClarinetParams, Note, PhysicalError, Pitch, StringPreset,
-    Voice,
+    BowedParams, BowedString, Clarinet, ClarinetParams, Flute, FluteParams, Note, PhysicalError,
+    Pitch, PluckedParams, PluckedPreset, PluckedString, StringPreset, Voice,
 };
 
-/// Most voices an engine holds.
-pub const MAX_VOICES: usize = 8;
+/// Most voices an engine holds (R-0056: 16, so harp or guitar arpeggios can ring over each other).
+pub const MAX_VOICES: usize = 16;
 /// Frames per render call: one Web Audio render quantum.
 pub const BLOCK: usize = 128;
 /// Notes each live voice can hold queued.
@@ -23,7 +23,7 @@ pub mod code {
     pub const INVALID_SAMPLE_RATE: i32 = -3;
     /// No such voice, or the engine already has [`super::MAX_VOICES`].
     pub const NO_SUCH_VOICE: i32 = -4;
-    /// The voice kind is not 0–3.
+    /// The voice kind is not 0–6.
     pub const UNKNOWN_KIND: i32 = -5;
     /// More than [`super::BLOCK`] frames were requested.
     pub const TOO_MANY_FRAMES: i32 = -6;
@@ -45,6 +45,8 @@ pub mod code {
     pub const GLIDE: i32 = -17;
     /// Any other rejection (ratio, parameter, length).
     pub const OTHER: i32 = -18;
+    /// A glide on an instrument that cannot bend (the harp).
+    pub const GLIDE_NOT_SUPPORTED: i32 = -19;
 }
 
 /// Maps a typed error onto its code.
@@ -59,14 +61,17 @@ pub fn error_code(e: &PhysicalError) -> i32 {
         PhysicalError::QueueFull => code::QUEUE_FULL,
         PhysicalError::DynamicsOutOfRange { .. } => code::DYNAMICS,
         PhysicalError::GlideTooLong { .. } => code::GLIDE,
+        PhysicalError::GlideNotSupported { .. } => code::GLIDE_NOT_SUPPORTED,
         _ => code::OTHER,
     }
 }
 
-/// One live instrument (boxed: the two voices differ a lot in size, and they are built at setup).
+/// One live instrument (boxed: the voices differ a lot in size, and they are built at setup).
 enum LiveVoice {
     Bowed(Box<BowedString>),
     Clarinet(Box<Clarinet>),
+    Flute(Box<Flute>),
+    Plucked(Box<PluckedString>),
 }
 
 impl LiveVoice {
@@ -74,6 +79,8 @@ impl LiveVoice {
         match self {
             LiveVoice::Bowed(v) => v.schedule(note),
             LiveVoice::Clarinet(v) => v.schedule(note),
+            LiveVoice::Flute(v) => v.schedule(note),
+            LiveVoice::Plucked(v) => v.schedule(note),
         }
     }
 
@@ -81,6 +88,8 @@ impl LiveVoice {
         match self {
             LiveVoice::Bowed(v) => v.fill(out),
             LiveVoice::Clarinet(v) => v.fill(out),
+            LiveVoice::Flute(v) => v.fill(out),
+            LiveVoice::Plucked(v) => v.fill(out),
         };
     }
 }
@@ -107,7 +116,8 @@ impl Engine {
         })
     }
 
-    /// Adds a voice: 0 violin, 1 cello, 2 contrabass, 3 clarinet. Returns its index.
+    /// Adds a voice: 0 violin, 1 cello, 2 contrabass, 3 clarinet, 4 flute,
+    /// 5 harp, 6 nylon guitar. Returns its index.
     pub fn add_voice(&mut self, kind: u32) -> Result<usize, i32> {
         if self.voices.len() == MAX_VOICES {
             return Err(code::NO_SUCH_VOICE);
@@ -116,12 +126,20 @@ impl Engine {
             BowedString::live(&BowedParams::new(preset), self.sample_rate, QUEUE)
                 .map(|v| LiveVoice::Bowed(Box::new(v)))
         };
+        let plucked = |preset| {
+            PluckedString::live(&PluckedParams::new(preset), self.sample_rate, QUEUE)
+                .map(|v| LiveVoice::Plucked(Box::new(v)))
+        };
         let voice = match kind {
             0 => bowed(StringPreset::Violin),
             1 => bowed(StringPreset::Cello),
             2 => bowed(StringPreset::Contrabass),
             3 => Clarinet::live(&ClarinetParams::new(), self.sample_rate, QUEUE)
                 .map(|v| LiveVoice::Clarinet(Box::new(v))),
+            4 => Flute::live(&FluteParams::new(), self.sample_rate, QUEUE)
+                .map(|v| LiveVoice::Flute(Box::new(v))),
+            5 => plucked(PluckedPreset::Harp),
+            6 => plucked(PluckedPreset::NylonGuitar),
             _ => return Err(code::UNKNOWN_KIND),
         }
         .map_err(|e| error_code(&e))?;

@@ -103,6 +103,8 @@ pub(crate) struct Segment {
     glide: u64,
     /// This note starts right where the previous one ends: keep playing through.
     legato: bool,
+    /// The note asked for a glide (`glide_secs > 0`): a bend, not a new attack.
+    bend: bool,
 }
 
 impl Segment {
@@ -113,6 +115,7 @@ impl Segment {
         dynamics: 0.0,
         glide: 0,
         legato: false,
+        bend: false,
     };
 }
 
@@ -304,6 +307,7 @@ pub(crate) fn segments(
                 dynamics: n.dynamics,
                 glide: frames(n.glide_secs.max(FINGER_SECS)),
                 legato,
+                bend: n.glide_secs > 0.0,
             }
         })
         .collect();
@@ -321,6 +325,16 @@ pub(crate) struct Controls {
     pub dynamics: f64,
     /// True on the first sample of a non-legato note (instruments may reseed noise).
     pub onset: bool,
+    /// True on the first sample of every note, legato or not (a plucked string re-plucks).
+    pub started: bool,
+    /// The note that started on this sample asked for a glide (a bend: no new pluck).
+    pub bend: bool,
+    /// The note is held: the player has not released it yet (a plucked string is not damped).
+    pub held: bool,
+    /// The pitch the current note is heading to, without glide or vibrato, in Hz.
+    pub target_hz: f64,
+    /// The current note's dynamics, unsmoothed (a pluck takes its strength at once).
+    pub target_dynamics: f64,
 }
 
 /// Walks queued notes one sample at a time. A phrase is a pre-filled queue
@@ -351,6 +365,7 @@ pub(crate) struct Performer {
     vibrato: Vibrato,
     vib_phase: f64,
     vib_weight: f64,
+    target_hz: f64,
 }
 
 impl Performer {
@@ -392,6 +407,7 @@ impl Performer {
             vibrato,
             vib_phase: 0.0,
             vib_weight: 0.0,
+            target_hz: first_hz,
         }
     }
 
@@ -455,6 +471,7 @@ impl Performer {
             dynamics: n.dynamics,
             glide: frames(n.glide_secs.max(FINGER_SECS)),
             legato,
+            bend: n.glide_secs > 0.0,
         })?;
         self.last_end_secs = Some(n.start_secs + n.duration_secs);
         Ok(())
@@ -463,10 +480,15 @@ impl Performer {
     /// Advances one sample and returns its controls.
     pub(crate) fn next(&mut self) -> Controls {
         let mut onset = false;
+        let mut started = false;
+        let mut bend = false;
         if let Some(seg) = self.queue.front()
             && self.n >= seg.start
         {
             self.queue.pop();
+            started = true;
+            bend = seg.bend;
+            self.target_hz = seg.hz;
             let target = seg.hz.ln();
             if self.cur.is_none() {
                 self.log_f = target;
@@ -536,6 +558,11 @@ impl Performer {
             effort: self.effort,
             dynamics: self.dynamics,
             onset,
+            started,
+            bend,
+            held: self.effort_target > 0.0,
+            target_hz: self.target_hz,
+            target_dynamics: self.dynamics_target,
         }
     }
 }

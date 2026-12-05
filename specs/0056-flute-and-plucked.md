@@ -130,6 +130,60 @@ None. R-0056 §5 settled on its recommendations.
   even partials).
 - **AC9** → renders, gates, A/B.
 
+### Amendments from the first Green run (2026-12-05)
+
+The plucked strings passed every criterion as drafted. The flute did not:
+the drafted loop (one inverting reflection, STK's cubic jet table, a 0.32
+jet) oscillated at 1.5·f. Each change below was measured with the
+acceptance tests and a probe sweeping pitch, dynamics and pressure.
+
+1. **No net inversion in the bore loop.** Both ends of an open tube
+   invert, so the round trip does not; with one inversion the loop is a
+   closed tube (modes at `f/2, 3f/2, …`) and it sounded `3f/2`. STK gets
+   around this with a bore 1.5 periods long, sounding its third mode.
+2. **Jet transit of half a period.** The jet path and the bore agree on
+   the fundamental when the jet delay is `P/2` (the fundamental reaches
+   the edge inverted, the end reflection adds to it). Measured: in tune at
+   every dynamic, where a pressure-dependent transit drifted ±50 cents.
+3. **Embouchure limit, then overblowing.** Up to `p = 0.8` the player
+   keeps the transit at `P/2` (flutists shorten the lip-to-edge distance
+   as they blow harder; Fletcher, JASA 57, 1975); above it the transit
+   falls as `0.8/p`, so at `p = 1.6` it is `P/4` and both paths agree on
+   the octave. AC3 measured: 585.3 Hz for 587.4 (−6 cents).
+4. **Jet table `tanh(3.3·x + 0.9)`, not `x(x² − 1)`.** The clamped cubic
+   saturated to a square wave (odd partials, `A₃ > A₁`). The offset
+   `tanh` (Verge & Fletcher's jet–edge model) is asymmetric, so even
+   partials appear; its mean flow is the step that starts a note (with
+   `noise = 0` the drafted model never spoke). Offsets above ≈ 1 stop
+   the oscillation.
+5. **Bore loss: a one-pole whose cut-off follows the pitch (2·f),
+   normalised to unity at the fundamental, not the linear-phase FIR.** At
+   `P/2` the jet drives every odd mode equally; the linear-phase FIR is too
+   gentle at low frequencies to favour the fundamental and the flute
+   jumped to `3f`. The one-pole's phase delay is compensated exactly, as
+   is the DC blocker's. Measured: within ±1.8 cents across C4–C7 at
+   dynamics 0.6 after a loop-length correction of +2.5 cents (the
+   self-sustained oscillation runs that sharp of the linear tuning).
+6. **Output: the flow after the bore's loss, differentiated.** Taking the
+   jet's raw split put the centroid near 3 kHz for A4 and the wave in
+   spikes; after the loss it is ≈ 1.5 kHz, harmonics falling about
+   6 dB per partial. Level is normalised by `1000/f` (the difference
+   radiates ∝ f).
+7. **Pressure defaults 0.65–0.8; breath noise `∝ p⁴`.** The note speaks
+   from `p ≈ 0.55`. Broadband breath noise dominates a spectral centroid,
+   so with noise proportional to the flow a soft note measured brighter
+   than a loud one; noise now rises as `flow·(p/0.8)³` (aeroacoustic
+   noise grows much faster than flow; Curle 1955), measured centroid
+   1492 → 1799 Hz from `d = 0.2` to `1.0` (+21 %).
+8. **AC2's floor is measured relative to each instrument's own
+   fundamental**, so loudness does not count: flute −79.5 dB, clarinet
+   −100.4 dB re A₁. `A₂ − A₁` measured −14.6 dB (limit −15: the margin is
+   thin; the clarinet's gap is 40–60 dB).
+9. **Plucks take the note's dynamics unsmoothed.** The performer's 10 ms
+   dynamics smoother starts at 0, so the first pluck of every phrase was
+   at dynamics ≈ 0. `Controls` gains `started`, `bend`, `held`,
+   `target_hz` and `target_dynamics` for the plucked string.
+
 ## 7. Decision log
 
 | Date | Decision | Rationale |
@@ -137,8 +191,11 @@ None. R-0056 §5 settled on its recommendations.
 | 2026-12-04 | Jet drive after STK `Flute`; extended Karplus–Strong for plucks | Standard, well-documented, cheap enough for live use. |
 | 2026-12-04 | Linear-phase loss in both loops | SPEC-0054 measured how a dispersive loss detunes a waveguide. |
 | 2026-12-04 | Re-pluck adds to the ringing string | That is what a real re-pluck does; it also avoids a click. |
+| 2026-12-05 | Flute amended (§ Amendments 1–8) | Measured in the first Green run. |
+| 2026-12-05 | Bridge error code −19 `GLIDE_NOT_SUPPORTED`; worklet 16 voices | Harp bends are refused with their own code; harp (4) and guitar (3) voices fit with the R-0055 eight. |
 
 ## Changelog
 
 - 2026-12-04 — created as Draft.
 - 2026-12-04 — Accepted with R-0056.
+- 2026-12-05 — Amendments from the first Green run (flute design, AC2 floor reference, pluck dynamics).

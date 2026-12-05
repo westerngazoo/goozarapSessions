@@ -1,6 +1,6 @@
 # R-0056 — Physical-model flute and plucked strings
 
-- **Status:** Accepted
+- **Status:** Done
 - **Milestone:** M10 — Refuge scenes (instrument synthesis, after R-0054 and R-0055)
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-04
@@ -88,3 +88,5 @@ None. The four questions were settled on the recommendations (decision log).
 
 - 2026-12-04 — created as Draft with four open questions.
 - 2026-12-04 — Accepted; questions settled on the recommendations.
+- 2026-12-05 — Implemented (SPEC-0056 amendments).
+- 2026-12-05 — Done: owner's verdict after listening, "Sí, mergea" (AC9).

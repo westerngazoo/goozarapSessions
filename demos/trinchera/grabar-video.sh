@@ -5,7 +5,7 @@
 #   minutes     length of the video (default 60; use 1 for a test)
 #   output-dir  where the file lands (default ~/Movies/goozarap)
 # Scene settings come from the environment (all optional):
-#   PRESET=orquesta|espacio|chip  CAOS=0..1  PARAPETO=0..1  RUIDO=off|white|pink|brown  NIVELRUIDO=0..1
+#   PRESET=orquesta|camara|sueno|espacio|chip  CAOS=0..1  PARAPETO=0..1  RUIDO=off|white|pink|brown  NIVELRUIDO=0..1
 #   ORQ=1 (melody changes instrument)  FOURIER=0 (hide the Fourier view)
 #
 # It starts a separate Chrome profile (your normal Chrome is untouched), lets the page record itself,

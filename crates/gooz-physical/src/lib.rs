@@ -10,6 +10,8 @@
 //!
 //! - [`BowedString`] — violin, cello, contrabass ([`StringPreset`]).
 //! - [`Clarinet`].
+//! - [`Flute`] (R-0056): a jet drive on an open tube.
+//! - [`PluckedString`] (R-0056): harp and nylon guitar ([`PluckedPreset`]).
 //!
 //! Both play a phrase of [`Note`]s through the [`Voice`] trait: offline,
 //! deterministic, allocation-free after construction, every sample finite
@@ -27,13 +29,17 @@ mod clarinet;
 mod delay;
 mod error;
 mod filters;
+mod flute;
 mod output;
 mod phrase;
+mod plucked;
 mod voice;
 
 pub use bowed::{BowedParams, BowedString, StringPreset};
 pub use clarinet::{CLARINET_RANGE, Clarinet, ClarinetParams};
 pub use error::{Field, PhysicalError};
+pub use flute::{FLUTE_RANGE, Flute, FluteParams};
 pub use gooz_ratio::{Ratio, RatioError};
 pub use phrase::{MAX_PHRASE_SECS, MAX_QUEUE, MAX_SAMPLE_RATE, Note, Pitch, Vibrato};
+pub use plucked::{PluckedParams, PluckedPreset, PluckedString};
 pub use voice::Voice;

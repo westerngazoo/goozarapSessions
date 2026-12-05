@@ -35,6 +35,8 @@ pub enum Field {
     VibratoOnset,
     /// A live voice's queue capacity.
     QueueCapacity,
+    /// Pluck position as a fraction of the string from the bridge.
+    PickPosition,
 }
 
 /// Every fallible construction in this crate reports one of these. Nothing is
@@ -102,6 +104,11 @@ pub enum PhysicalError {
     },
     /// A live voice's note queue is full.
     QueueFull,
+    /// A note asks for a glide on an instrument that cannot bend (the harp).
+    GlideNotSupported {
+        /// The note.
+        note: usize,
+    },
 }
 
 impl fmt::Display for PhysicalError {
@@ -156,6 +163,9 @@ impl fmt::Display for PhysicalError {
                 )
             }
             PhysicalError::QueueFull => f.write_str("the voice's note queue is full"),
+            PhysicalError::GlideNotSupported { note } => {
+                write!(f, "note {note}: this instrument cannot glide")
+            }
         }
     }
 }

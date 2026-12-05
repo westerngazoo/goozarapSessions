@@ -123,6 +123,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
       <div class="seg" role="radiogroup" aria-label="Juego de instrumentos">
         <label><input type="radio" name="preset" value="orquesta" checked> Orquesta</label>
         <label><input type="radio" name="preset" value="camara"> Cámara</label>
+        <label><input type="radio" name="preset" value="sueno"> Sueño</label>
         <label><input type="radio" name="preset" value="espacio"> Espacio</label>
         <label><input type="radio" name="preset" value="chip"> 8 bits</label>
       </div>
@@ -459,6 +460,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
     "cuerdas-f": { name: "Cuerdas (físico)", family: "cuerdas", range: [196, 3136], physical: true, roles: ["colchon"], fallback: "cuerdas", desc: "Cuatro violines físicos, uno por nota del acorde, que pasan de compás a compás en legato." },
     "cello-f": { name: "Cello (físico)", family: "cuerdas", range: [65.4, 1046.5], physical: true, roles: ["alberti"], fallback: "piano", desc: "Cello físico tocando el bajo de Alberti en notas separadas." },
     "contrabajo-f": { name: "Contrabajo (físico)", family: "cuerdas", range: [41.2, 392], physical: true, roles: ["bajo"], fallback: "contrabajo", desc: "Contrabajo físico: la misma cuerda frotada, con el cuerpo grande de un contrabajo." },
+    /* R-0056: the jet and the pluck. */
+    "flauta-f": { name: "Flauta (física)", family: "vientos", range: [261.6, 2093], physical: true, roles: ["melodia"], fallback: "flauta", desc: "Flauta física: un chorro de aire cruza del labio al filo y entra o sale del tubo según lo empuja la resonancia. El tubo está abierto en los dos extremos, así que tiene todos los armónicos; se oye el soplo, y si soplas muy fuerte salta a la octava." },
+    "arpa-f": { name: "Arpa (física)", family: "cuerdas", range: [65.4, 3136], physical: true, roles: ["alberti"], fallback: "arpa", ring: 4, desc: "Arpa física: Karplus-Strong extendido. Cada pulso escribe ruido moldeado en la cuerda: se pulsa a la mitad (tono redondo), y un pulso más fuerte suena más brillante. Cuatro cuerdas se turnan para que el arpegio resuene." },
+    "guitarra-f": { name: "Guitarra (física)", family: "cuerdas", range: [82.4, 987.8], physical: true, roles: ["alberti"], fallback: "arpa", ring: 3, desc: "Guitarra de nylon física: pulsada cerca del puente (más armónicos) y radiada por un cuerpo con su modo de aire en 100 Hz. Tres cuerdas se turnan." },
   };
   const MELODIC = Object.keys(INSTRUMENTS).filter((k) => INSTRUMENTS[k].family !== "percusión");
   const PERCUSSION = Object.keys(INSTRUMENTS).filter((k) => INSTRUMENTS[k].family === "percusión");
@@ -473,12 +478,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   const PRESETS = {
     orquesta: { gram: "lp", melodia: "violin-f", alberti: "piano", colchon: "cuerdas-f", bajo: "contrabajo-f", percusion: "timbales" },
     camara: { gram: "lp", melodia: "clarinete-f", alberti: "cello-f", colchon: "cuerdas-f", bajo: "contrabajo-f", percusion: "ninguno" },
+    sueno: { gram: "lp", melodia: "flauta-f", alberti: "arpa-f", colchon: "cuerdas-f", bajo: "contrabajo-f", percusion: "ninguno" },
     chip: { gram: "78", melodia: "chip-sierra", alberti: "chip-triangulo", colchon: "chip-sierra", bajo: "chip-triangulo", percusion: "ninguno" },
     espacio: { gram: "lp", melodia: "theremin", alberti: "campanas", colchon: "cuerdas", bajo: "contrabajo", percusion: "ninguno" },
   };
   let gramMode = "lp";
   /* When on, the melody changes hands every 4 bars, starting with the chosen instrument. */
-  const ORCH_CYCLE = { default: ["violin", "flauta", "clarinete", "corno"], chip: ["chip-sierra", "chip-cuadrada", "chip-triangulo"], physical: ["violin-f", "clarinete-f"] };
+  const ORCH_CYCLE = { default: ["violin", "flauta", "clarinete", "corno"], chip: ["chip-sierra", "chip-cuadrada", "chip-triangulo"], physical: ["violin-f", "flauta-f", "clarinete-f"] };
   function roleInstrument(role) { return $("inst-" + role).value; }
   function melodyInstrument(phrase) {
     const sel = roleInstrument("melodia");
@@ -500,14 +506,23 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   /* ---------- physical instruments: gooz-physical compiled to WebAssembly (R-0055) ---------- */
   const WASM_B64 = "__GOOZ_WASM_B64__";
   const WORKLET_SRC = "__GOOZ_WORKLET_SRC__";
-  /* The worklet's voices: kind (0 violin, 1 cello, 2 contrabass, 3 clarinet), role and output gain. */
+  /* The worklet's voices (16 at most): kind (0 violin, 1 cello, 2 contrabass, 3 clarinet,
+     4 flute, 5 harp, 6 nylon guitar), role and output gain. */
   const PHYS = [
     { kind: 0, role: "melodia", gain: 0.24 }, { kind: 3, role: "melodia", gain: 0.3 },
     { kind: 0, role: "colchon", gain: 0.07 }, { kind: 0, role: "colchon", gain: 0.07 },
     { kind: 0, role: "colchon", gain: 0.07 }, { kind: 0, role: "colchon", gain: 0.07 },
     { kind: 2, role: "bajo", gain: 0.25 }, { kind: 1, role: "alberti", gain: 0.4 },
+    { kind: 4, role: "melodia", gain: 0.3 },
+    { kind: 5, role: "alberti", gain: 0.35 }, { kind: 5, role: "alberti", gain: 0.35 },
+    { kind: 5, role: "alberti", gain: 0.35 }, { kind: 5, role: "alberti", gain: 0.35 },
+    { kind: 6, role: "alberti", gain: 0.35 }, { kind: 6, role: "alberti", gain: 0.35 },
+    { kind: 6, role: "alberti", gain: 0.35 },
   ];
-  const PHYS_VOICES = { "violin-f": [0], "clarinete-f": [1], "cuerdas-f": [2, 3, 4, 5], "contrabajo-f": [6], "cello-f": [7] };
+  const PHYS_VOICES = {
+    "violin-f": [0], "clarinete-f": [1], "cuerdas-f": [2, 3, 4, 5], "contrabajo-f": [6], "cello-f": [7],
+    "flauta-f": [8], "arpa-f": [9, 10, 11, 12], "guitarra-f": [13, 14, 15],
+  };
   let phys = null;
   async function initPhysical() {
     try {
@@ -537,7 +552,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   }
   function playPhysical(role, freq, t, dur, opts, id) {
     const inst = INSTRUMENTS[id], voices = PHYS_VOICES[id], v = voices[(opts.idx || 0) % voices.length];
-    const f = fit(freq, inst.range), d = opts.physDur || dur, dyn = Math.max(0, Math.min(1, 0.35 + 0.35 * (opts.vel || 1)));
+    /* A plucked string is damped when its note ends, so arpeggio notes are held for `ring` notes,
+       each on its own string (round robin), and ring over each other. */
+    const f = fit(freq, inst.range), d = opts.physDur || dur * (inst.ring || 1), dyn = Math.max(0, Math.min(1, 0.35 + 0.35 * (opts.vel || 1)));
     if (opts.bendTo) {
       /* A blue note: hold, then slide into the target in legato, the way a violinist bends. */
       const first = d * 0.35;
@@ -569,7 +586,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
       const [deg, label] = PROG[bar], chordRoot = ROOT * deg;
       const I = intensity(t);
       /* A player accents the beat and is never exactly on the grid: ±6 ms, ±15 % velocity. */
-      play("alberti", chordRoot * CHORD[[0, 2, 1, 2][pos % 4]], t + (hum() - 0.5) * 0.012, EIGHTH * 0.9, { vel: (pos % 4 === 0 ? 1.41 : 1) * (0.85 + hum() * 0.3) });
+      play("alberti", chordRoot * CHORD[[0, 2, 1, 2][pos % 4]], t + (hum() - 0.5) * 0.012, EIGHTH * 0.9, { vel: (pos % 4 === 0 ? 1.41 : 1) * (0.85 + hum() * 0.3), idx: eighthIndex });
       if (pos === 0) {
         /* Open voicing 2:3:5:7 (same harmonic-seventh chord, spread out so it does not sit on the piano);
            each pad note outlasts the bar so there is no dip at the change. */
