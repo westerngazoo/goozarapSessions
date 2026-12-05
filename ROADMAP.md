@@ -171,6 +171,7 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0059 | Physical-model horn (lip reed) and timpani (modal membrane) | — | Backlog |
 | R-0060 | Physical-model piano (felt hammer, unison strings, soundboard) | — | Backlog |
 | R-0061 | The cave: a second refuge scene in the browser (fire, storm, dinosaur silhouettes, light-then-sound) on a scene engine shared with the trench, plus a warm "fire mode" for falling asleep | SPEC-0061 | Done |
+| R-0062 | The ship: a third refuge scene among nebulae (silent space, hull-borne sound, asteroid fields, warp with a Shepard–Risset climb), and sleep mode moved into the engine for every scene | SPEC-0062 | Discussing |
 
 **Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),
 R-0038 (ratio pitch shift, for time dilation), R-0039 (sampler, for user
