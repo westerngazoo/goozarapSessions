@@ -3,7 +3,8 @@
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
 > **Next action**: R-0056 (flute + plucked strings) is done; next is
-> R-0057 (horn, timpani), then R-0058 (piano).
+> R-0059 (horn, timpani), then R-0060 (piano). R-0057 is the study
+> loop for Akademos (#90).
 
 ## Where the project is
 

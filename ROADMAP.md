@@ -168,8 +168,8 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0054 | Physical-model instruments: bowed string (violin, cello, contrabass) and clarinet as digital waveguides with bow and reed exciters, legato phrases with glides and vibrato, in tune to ±3 cents ([ADR-004](docs/adr/ADR-004-physical-modelling.md)) | SPEC-0054 | Done |
 | R-0055 | Physical instruments in the browser: `gooz-physical` compiled to WebAssembly and played live from an `AudioWorklet` in the trench demo (legato, several voices, works from `file://`) | SPEC-0055 | Done |
 | R-0056 | Physical-model flute (jet drive, open tube) and plucked strings (extended Karplus–Strong: harp, nylon guitar), live and in the demo | SPEC-0056 | Done |
-| R-0057 | Physical-model horn (lip reed) and timpani (modal membrane) | — | Backlog |
-| R-0058 | Physical-model piano (felt hammer, unison strings, soundboard) | — | Backlog |
+| R-0059 | Physical-model horn (lip reed) and timpani (modal membrane) | — | Backlog |
+| R-0060 | Physical-model piano (felt hammer, unison strings, soundboard) | — | Backlog |
 
 **Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),
 R-0038 (ratio pitch shift, for time dilation), R-0039 (sampler, for user

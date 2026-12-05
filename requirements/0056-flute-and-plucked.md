@@ -66,7 +66,7 @@ the piano (harp).
 ## 4. Constraints & non-goals
 
 - Same crate, same purity (INV-6), same `Note`/`Voice` contracts.
-- **Not in scope:** brass and timpani (R-0057), piano (R-0058); strummed
+- **Not in scope:** brass and timpani (R-0059), piano (R-0060); strummed
   chords or polyphony inside one voice (the demo uses several voices);
   harmonics, tremolo picking, flutter-tongue.
 
@@ -90,3 +90,4 @@ None. The four questions were settled on the recommendations (decision log).
 - 2026-12-04 — Accepted; questions settled on the recommendations.
 - 2026-12-05 — Implemented (SPEC-0056 amendments).
 - 2026-12-05 — Done: owner's verdict after listening, "Sí, mergea" (AC9).
+- 2026-12-05 — Horn + timpani renumbered R-0057 → R-0059 and piano R-0058 → R-0060: R-0057 went to the study loop for Akademos (#90). The decision log keeps the original numbers.
