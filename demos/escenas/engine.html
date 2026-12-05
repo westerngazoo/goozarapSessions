@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>__SCENE_TITLE__</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -715,6 +716,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   });
 
   /* ---------- picture ---------- */
+  /* The gramophone every scene's refuge has: cabinet, spinning platter, tone arm and horn, standing at (gx, gy). */
+  function drawGramophone(g, gx, gy, t) {
+    g.fillStyle = "#2b1d10"; g.fillRect(gx - 90, gy - 10, 180, 80);
+    g.fillStyle = "#3d2a17"; g.fillRect(gx - 70, gy - 40, 140, 32);
+    g.fillStyle = "#1c130a"; g.beginPath(); g.ellipse(gx, gy - 42, 56, 8, 0, 0, Math.PI * 2); g.fill();
+    g.save(); g.translate(gx, gy - 42); g.rotate(running ? t * 8.2 : 0); g.fillStyle = "#0b0805"; g.fillRect(-50, -2, 100, 4); g.restore();
+    g.strokeStyle = "#b8893f"; g.lineWidth = 4; g.beginPath(); g.moveTo(gx + 40, gy - 44); g.lineTo(gx + 70, gy - 110); g.stroke();
+    const horn = g.createLinearGradient(gx + 40, gy - 230, gx + 200, gy - 100);
+    horn.addColorStop(0, "#d6a656"); horn.addColorStop(1, "#6e4a1c");
+    g.fillStyle = horn; g.beginPath(); g.moveTo(gx + 66, gy - 112); g.quadraticCurveTo(gx + 120, gy - 150, gx + 210, gy - 235);
+    g.quadraticCurveTo(gx + 230, gy - 120, gx + 76, gy - 104); g.closePath(); g.fill();
+  }
   function clock() { return ctx ? ctx.currentTime : performance.now() / 1000; }
   function draw() {
     const t = clock();

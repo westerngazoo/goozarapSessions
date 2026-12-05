@@ -259,16 +259,7 @@ function drawWorld(g, t) {
   g.fillStyle = `rgba(255,214,140,${flick})`; g.fillRect(lampX - 6, lampY - 14, 12, 18);
   g.strokeStyle = "#1a1510"; g.lineWidth = 3; g.strokeRect(lampX - 9, lampY - 18, 18, 26);
 
-  const gx = W * 0.74, gy = H * 0.86;
-  g.fillStyle = "#2b1d10"; g.fillRect(gx - 90, gy - 10, 180, 80);
-  g.fillStyle = "#3d2a17"; g.fillRect(gx - 70, gy - 40, 140, 32);
-  g.fillStyle = "#1c130a"; g.beginPath(); g.ellipse(gx, gy - 42, 56, 8, 0, 0, Math.PI * 2); g.fill();
-  g.save(); g.translate(gx, gy - 42); g.rotate(running ? t * 8.2 : 0); g.fillStyle = "#0b0805"; g.fillRect(-50, -2, 100, 4); g.restore();
-  g.strokeStyle = "#b8893f"; g.lineWidth = 4; g.beginPath(); g.moveTo(gx + 40, gy - 44); g.lineTo(gx + 70, gy - 110); g.stroke();
-  const horn = g.createLinearGradient(gx + 40, gy - 230, gx + 200, gy - 100);
-  horn.addColorStop(0, "#d6a656"); horn.addColorStop(1, "#6e4a1c");
-  g.fillStyle = horn; g.beginPath(); g.moveTo(gx + 66, gy - 112); g.quadraticCurveTo(gx + 120, gy - 150, gx + 210, gy - 235);
-  g.quadraticCurveTo(gx + 230, gy - 120, gx + 76, gy - 104); g.closePath(); g.fill();
+  drawGramophone(g, W * 0.74, H * 0.86, t);
 
   if (!reduceMotion) {
     g.strokeStyle = "rgba(170,180,190,0.22)"; g.lineWidth = 1;
