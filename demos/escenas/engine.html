@@ -294,6 +294,98 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
     return b;
   }
 
+  if (SCENE.sleep) {
+  /* ---------- sleep mode: the screen as warm light for falling asleep (R-0061 AC5, moved here by SPEC-0062) ----------
+     The scene paints its own light (SCENE.sleep.paint) with amber(), which has no blue at all, so 8-bit rounding cannot
+     add any. Dim, slow, with a wake lock and a timer that fades music and light to black. Low warm light at night
+     suppresses melatonin less than blue-rich light (Brainard et al. 2001; Gooley et al. 2011): a comfort feature,
+     not a treatment. */
+  const sleep = { on: false, bright: 0.35, endAt: 0, fadeLen: 0, lock: null, uiUntil: 0, ended: false };
+  const sleepEl = document.createElement("div"), sleepCv = document.createElement("canvas"), sleepUi = document.createElement("div");
+  sleepEl.className = "sleepmode"; sleepEl.hidden = true; sleepEl.setAttribute("role", "dialog"); sleepEl.setAttribute("aria-label", SCENE.sleep.label);
+  sleepUi.className = "sleepmode-ui";
+  sleepUi.innerHTML = `<div class="irow"><label for="fBright">Brillo</label><input id="fBright" type="range" min="0.05" max="0.6" step="0.01" value="0.35"></div>
+    <div class="irow"><label for="fTimer">Apagar en</label><select id="fTimer"><option value="0">Nunca</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1 hora</option><option value="90">1 h 30</option></select></div>
+    <button class="ctl" id="fExit" type="button">Salir</button><p class="note" id="fInfo">Toca la pantalla para ver estos controles.</p>`;
+  sleepEl.append(sleepCv, sleepUi); document.body.append(sleepEl);
+  const sleepStyle = document.createElement("style");
+  sleepStyle.textContent = `.sleepmode { position: fixed; inset: 0; z-index: 1000; background: #000; }
+  .sleepmode[hidden] { display: none !important; }
+  .sleepmode canvas { width: 100%; height: 100%; display: block; }
+  .sleepmode-ui { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 360px); padding: 14px 16px; background: rgba(22, 10, 0, 0.85); border: 1px solid #3c2200; color: #d98a10; display: grid; gap: 10px; transition: opacity 0.6s; accent-color: #b86a00; }
+  .sleepmode-ui .irow { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; }
+  /* The controls stay amber too: no blue in any colour. */
+  .sleepmode-ui label, .sleepmode-ui .note { color: #c27a0c; }
+  .sleepmode-ui select, .sleepmode-ui button { color: #d98a10; background: #1a0b00; border-color: #3c2200; }
+  .sleepmode-ui.hide { opacity: 0; pointer-events: none; }`;
+  document.head.append(sleepStyle);
+  const sleepBtn = document.createElement("button");
+  sleepBtn.className = "ctl"; sleepBtn.type = "button"; sleepBtn.textContent = SCENE.sleep.label;
+  $("pause").insertAdjacentElement("afterend", sleepBtn);
+  const sleepG = sleepCv.getContext("2d");
+  async function openSleep() {
+    if (!running) await enter();
+    sleep.on = true; sleep.ended = false; sleepEl.hidden = false; sleep.uiUntil = performance.now() + 4000;
+    setTimer(+$("fTimer").value);
+    try { if (sleepEl.requestFullscreen) await sleepEl.requestFullscreen(); } catch { /* iOS: the fixed overlay already fills the viewport */ }
+    await keepAwake();
+    requestAnimationFrame(sleepFrame);
+  }
+  async function keepAwake() {
+    try { if ("wakeLock" in navigator && !sleep.lock && document.visibilityState === "visible") { sleep.lock = await navigator.wakeLock.request("screen"); sleep.lock.addEventListener("release", () => { sleep.lock = null; }); } } catch { sleep.lock = null; }
+  }
+  document.addEventListener("visibilitychange", () => { if (sleep.on && !sleep.ended) keepAwake(); });
+  function releaseAwake() { if (sleep.lock) { sleep.lock.release().catch(() => {}); sleep.lock = null; } }
+  function closeSleep() {
+    sleep.on = false; sleepEl.hidden = true; releaseAwake();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (ctx && running) master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.5);
+  }
+  function setTimer(min, nowMs = performance.now()) {
+    sleep.endAt = min > 0 ? nowMs + min * 60000 : 0;
+    sleep.fadeLen = Math.min(10 * 60000, (min * 60000) / 2);
+    if (ctx && running) master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.5);
+  }
+  /* 1 until the fade starts, then a cosine to 0 at the end. */
+  function timerFactor(nowMs) {
+    if (!sleep.endAt) return 1;
+    const left = sleep.endAt - nowMs;
+    if (left <= 0) return 0;
+    return left >= sleep.fadeLen ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * left / sleep.fadeLen);
+  }
+  let lastFade = 0;
+  /* Warm colours only: amber(k, warm) is (r, warm·r, 0). Scenes paint with it and nothing else. */
+  function amber(k, warm, a = 1) { return `rgba(${Math.round(255 * Math.min(1, k))},${Math.round(255 * Math.min(1, k) * warm)},0,${a})`; }
+  function sleepFrame() { if (!sleep.on) return; drawSleep(performance.now()); requestAnimationFrame(sleepFrame); }
+  function drawSleep(nowMs) {
+    const f = timerFactor(nowMs);
+    if (ctx && running && nowMs - lastFade > 400) { lastFade = nowMs; master.gain.setTargetAtTime(MASTER * f, ctx.currentTime, 0.4); }
+    if (f === 0 && !sleep.ended) { sleep.ended = true; releaseAwake(); if (running) $("pause").click(); }
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(sleepEl.clientWidth * dpr), h = Math.round(sleepEl.clientHeight * dpr);
+    if (sleepCv.width !== w || sleepCv.height !== h) { sleepCv.width = w; sleepCv.height = h; }
+    const t = ctx ? ctx.currentTime : nowMs / 1000;
+    sleepG.fillStyle = "#000"; sleepG.fillRect(0, 0, w, h);
+    SCENE.sleep.paint(sleepG, w, h, t, sleep.bright * f, amber);
+    sleepUi.classList.toggle("hide", nowMs > sleep.uiUntil);
+    const left = sleep.endAt ? Math.max(0, sleep.endAt - nowMs) / 60000 : 0;
+    $("fInfo").textContent = sleep.ended ? "Buenas noches. Toca para volver a encender." : sleep.endAt ? `Se apaga en ${Math.ceil(left)} min. Toca la pantalla para ver estos controles.` : "Toca la pantalla para ver estos controles.";
+  }
+  sleepBtn.addEventListener("click", openSleep);
+  sleepEl.addEventListener("pointerdown", (e) => {
+    if (sleepUi.contains(e.target) && !sleepUi.classList.contains("hide")) return;
+    sleep.uiUntil = performance.now() + 4000;
+    if (sleep.ended) { sleep.ended = false; setTimer(+$("fTimer").value); if (!running) $("pause").click(); keepAwake(); }
+  });
+  $("fBright").addEventListener("input", (e) => { sleep.bright = +e.target.value; sleep.uiUntil = performance.now() + 4000; });
+  $("fTimer").addEventListener("change", (e) => { setTimer(+e.target.value); sleep.uiUntil = performance.now() + 4000; });
+  $("fExit").addEventListener("click", closeSleep);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sleep.on) closeSleep(); });
+
+  if (new URLSearchParams(location.search).get("debug") === "1") {
+    window.__sleep = { sleep, openSleep, closeSleep, canvas: sleepCv, setTimerSeconds: (s) => { sleep.endAt = performance.now() + s * 1000; sleep.fadeLen = s * 500; } };
+  }
+  }
+
   /* ---------- music: Sinfonía blues n.º 1 ---------- */
   const SCALE = [[1, 1, "1:1"], [7, 6, "7:6"], [4, 3, "4:3"], [7, 5, "7:5"], [3, 2, "3:2"], [7, 4, "7:4"]];
   const CHORD = [1, 5 / 4, 3 / 2, 7 / 4];
