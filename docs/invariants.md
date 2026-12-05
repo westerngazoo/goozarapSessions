@@ -33,7 +33,9 @@ the candidate (see STATE-OF-PLAY).
 **Rule**: R8. **Tests**: `gooz-dsp/tests/acceptance_r0006.rs`
 (`ac6_quantize_is_deterministic`), `gooz-dsp/tests/acceptance_r0038.rs`
 (`ac5_output_is_deterministic_finite_and_stays_bounded`),
-`gooz-model/tests/acceptance_r0015.rs` (`ac6_extraction_is_deterministic`).
+`gooz-model/tests/acceptance_r0015.rs` (`ac6_extraction_is_deterministic`),
+`gooz-synth/tests/acceptance_r0057.rs`
+(`ac4_the_same_inputs_render_the_same_bits_and_another_seed_differs`).
 
 ### INV-3 · One sample rate per session
 
@@ -51,7 +53,9 @@ the candidate (see STATE-OF-PLAY).
 **Rule**: R5. **Tests**: `gooz-dsp/tests/acceptance_r0038.rs` (finite +
 bounded); `gooz-physical/tests/acceptance_r0054.rs` (AC8: every
 instrument at full dynamics, and a 10-minute render, stay in `(−1, 1)`;
-the voices end in a soft clip whose ceiling is 0.999). `gooz-synth/src/mix.rs` peak-normalizes stems. *Gap:* not yet
+the voices end in a soft clip whose ceiling is 0.999);
+`gooz-synth/tests/acceptance_r0057.rs` (the study loop: finite, peak ≤ −3 dBFS
+by `gooz_dsp::stage_loudness`'s exact ceiling). `gooz-synth/src/mix.rs` peak-normalizes stems. *Gap:* not yet
 asserted for every renderer (sampler NaN fix in R-0039 shows why it
 matters).
 
@@ -62,8 +66,10 @@ matters).
 
 **Rule**: R6. **Enforced in** `gooz-spectral::Binaural::new`
 (`AboveNyquist`), tested by `gooz-spectral/tests/acceptance_r0044.rs`
-(`ac8_a_tone_at_or_above_nyquist_is_rejected`). Existing synths are
-audited when touched.
+(`ac8_a_tone_at_or_above_nyquist_is_rejected`), and in
+`gooz_dsp::LowPass::new` / `HighPass::new` (`InvalidCutoff` at or above
+Nyquist), tested by `gooz-dsp/tests/acceptance_r0057.rs`
+(`ac8_rejected_filter_settings`). Existing synths are audited when touched.
 
 ### INV-6 · Dependencies point inward
 

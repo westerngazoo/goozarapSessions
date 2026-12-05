@@ -26,6 +26,10 @@ pub enum DspError {
     SampleOutOfRange,
     /// The recording holds no sound: nothing rises above the silence floor.
     Silent,
+    /// A filter cutoff was not finite, not positive, or at/above Nyquist.
+    InvalidCutoff,
+    /// A gain or level was not finite, or a target level was not in `(0, 1]`.
+    InvalidLevel,
 }
 
 impl fmt::Display for DspError {
@@ -42,6 +46,12 @@ impl fmt::Display for DspError {
                 "a sample lies outside the [-1, 1] range audio is carried in"
             }
             DspError::Silent => "the recording is silent: nothing rose above the noise floor",
+            DspError::InvalidCutoff => {
+                "a filter cutoff must be finite, positive and below the Nyquist frequency"
+            }
+            DspError::InvalidLevel => {
+                "a gain must be finite, and a target level must lie in (0, 1]"
+            }
         };
         f.write_str(message)
     }
