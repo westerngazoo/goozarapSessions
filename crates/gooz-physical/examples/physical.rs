@@ -1,25 +1,28 @@
 //! Renders the trench's blues motif on a physical-model instrument to a
-//! 24-bit stereo WAV, for the R-0054 listening run (AC11).
+//! 24-bit stereo WAV, for the R-0054 and R-0056 listening runs.
 //!
 //! ```text
 //! cargo run -p gooz-physical --release --example physical -- --instrument violin --out violin.wav
 //! cargo run -p gooz-physical --release --example physical -- --instrument clarinet --repeat 3 --out clarinet.wav
+//! cargo run -p gooz-physical --release --example physical -- --instrument harp --out harp.wav
 //! ```
 //!
 //! The motif is on the 7-limit blues scale (`1:1 7:6 4:3 7:5→3:2 7:4 3:2 4:3 1:1`),
 //! legato, with a 0.25 s glide on the `7:5 → 3:2` bend. Cello and contrabass
-//! play it one and two octaves down. The mono voice is copied to both channels.
+//! play it one and two octaves down, the flute one octave up; the harp, which
+//! cannot bend, plucks the `3:2` instead. The mono voice is copied to both channels.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use gooz_physical::{
-    BowedParams, BowedString, Clarinet, ClarinetParams, Note, Pitch, Ratio, StringPreset, Voice,
+    BowedParams, BowedString, Clarinet, ClarinetParams, Flute, FluteParams, Note, Pitch,
+    PluckedParams, PluckedPreset, PluckedString, Ratio, StringPreset, Voice,
 };
 use gooz_session::write_stereo_wav;
 
 const SAMPLE_RATE: u32 = 48_000;
-const USAGE: &str = "usage: physical --instrument violin|cello|contrabass|clarinet [--dynamics 0..1] [--repeat n] --out <file.wav>";
+const USAGE: &str = "usage: physical --instrument violin|cello|contrabass|clarinet|flute|harp|guitar [--dynamics 0..1] [--repeat n] --out <file.wav>";
 
 fn main() -> ExitCode {
     match run() {
@@ -52,7 +55,9 @@ fn run() -> Result<(), String> {
     let out = out.ok_or("--out is required")?;
 
     let root = match instrument.as_str() {
-        "violin" | "clarinet" => 220.0,
+        "violin" | "clarinet" | "harp" => 220.0,
+        "flute" => 440.0,
+        "guitar" => 196.0,
         "cello" => 110.0,
         "contrabass" => 55.0,
         other => return Err(format!("unknown instrument {other}")),
@@ -61,11 +66,28 @@ fn run() -> Result<(), String> {
     for i in 0..repeat {
         phrase.extend(motif(root, 12.0 * f64::from(i), dynamics)?);
     }
+    if instrument == "harp" {
+        phrase.iter_mut().for_each(|n| n.glide_secs = 0.0);
+    }
     let mut voice: Box<dyn Voice> = match instrument.as_str() {
         "clarinet" => Box::new(
             Clarinet::new(&phrase, &ClarinetParams::new(), SAMPLE_RATE)
                 .map_err(|e| e.to_string())?,
         ),
+        "flute" => Box::new(
+            Flute::new(&phrase, &FluteParams::new(), SAMPLE_RATE).map_err(|e| e.to_string())?,
+        ),
+        "harp" | "guitar" => {
+            let preset = if instrument == "harp" {
+                PluckedPreset::Harp
+            } else {
+                PluckedPreset::NylonGuitar
+            };
+            Box::new(
+                PluckedString::new(&phrase, &PluckedParams::new(preset), SAMPLE_RATE)
+                    .map_err(|e| e.to_string())?,
+            )
+        }
         name => {
             let preset = match name {
                 "violin" => StringPreset::Violin,

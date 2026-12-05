@@ -1,4 +1,5 @@
-//! The violin family's body as a modal filter bank (SPEC-0054 §Body).
+//! Instrument bodies as modal filter banks (SPEC-0054 §Body; SPEC-0056 adds
+//! the nylon guitar and the harp's soundboard).
 //!
 //! The bridge force drives a direct path plus six resonators in parallel, one
 //! per body mode (after Jansson, *Acoustics for Violin and Guitar Makers*,
@@ -14,6 +15,28 @@ const VIOLIN_MODES: [(f64, f64, f64); 6] = [
     (700.0, 8.0, 0.4),  // C, corpus
     (2500.0, 2.0, 0.6), // bridge hill
     (3500.0, 2.5, 0.3), // upper
+];
+/// Nylon-guitar body modes (after Rossing & Fletcher, *Principles of
+/// Vibration and Sound*, and Fletcher & Rossing ch. 9): the air (Helmholtz)
+/// mode A0, the top plate's T(1,1) and its coupled partner, then broad plate
+/// regions.
+const GUITAR_MODES: [(f64, f64, f64); 6] = [
+    (100.0, 14.0, 1.0), // A0, air
+    (200.0, 18.0, 0.9), // T(1,1), top plate
+    (390.0, 14.0, 0.6), // T(1,1) coupled / back
+    (560.0, 10.0, 0.4), // T(2,1)
+    (1500.0, 3.0, 0.3), // upper plate region
+    (3200.0, 2.5, 0.15),
+];
+/// Harp soundboard: a long, thin board with many weak, broad modes, so the
+/// table is a gentle tilt rather than strong resonances (low Q throughout).
+const HARP_MODES: [(f64, f64, f64); 6] = [
+    (140.0, 4.0, 0.8),
+    (330.0, 4.0, 0.7),
+    (800.0, 3.0, 0.5),
+    (1700.0, 2.5, 0.35),
+    (3000.0, 2.0, 0.2),
+    (5200.0, 2.0, 0.1),
 ];
 /// Gain of the direct (unresonated) path.
 const DIRECT: f64 = 0.25;
@@ -32,7 +55,9 @@ struct Mode {
 
 impl Mode {
     fn new(freq: f64, q: f64, gain: f64, sr: f64) -> Mode {
-        let w = std::f64::consts::TAU * freq / sr;
+        // A mode above Nyquist would make the band-pass unstable at very low
+        // sample rates; hold it just below.
+        let w = std::f64::consts::TAU * freq.min(0.45 * sr) / sr;
         let alpha = w.sin() / (2.0 * q);
         let a0 = 1.0 + alpha;
         Mode {
@@ -69,6 +94,20 @@ impl Body {
     pub(crate) fn violin_family(scale: f64, sample_rate: f64) -> Body {
         Body {
             modes: VIOLIN_MODES.map(|(f, q, g)| Mode::new(f * scale, q, g, sample_rate)),
+        }
+    }
+
+    /// The nylon guitar's body.
+    pub(crate) fn guitar(sample_rate: f64) -> Body {
+        Body {
+            modes: GUITAR_MODES.map(|(f, q, g)| Mode::new(f, q, g, sample_rate)),
+        }
+    }
+
+    /// The harp's soundboard.
+    pub(crate) fn harp(sample_rate: f64) -> Body {
+        Body {
+            modes: HARP_MODES.map(|(f, q, g)| Mode::new(f, q, g, sample_rate)),
         }
     }
 

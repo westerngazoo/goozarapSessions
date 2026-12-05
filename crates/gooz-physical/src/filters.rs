@@ -23,6 +23,17 @@ impl OnePole {
         }
     }
 
+    /// Changes the pole and gain (for a cut-off that follows the pitch).
+    pub(crate) fn set(&mut self, a: f64, g: f64) {
+        self.a = a;
+        self.b = g * (1.0 - a);
+    }
+
+    /// Magnitude of `(1 − a) / (1 − a e^(−jω))` at `omega`, without the gain.
+    pub(crate) fn unit_gain(&self, omega: f64) -> f64 {
+        (1.0 - self.a) / (1.0 - 2.0 * self.a * omega.cos() + self.a * self.a).sqrt()
+    }
+
     pub(crate) fn process(&mut self, x: f64) -> f64 {
         self.y1 = self.b * x + self.a * self.y1;
         self.y1
