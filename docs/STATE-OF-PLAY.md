@@ -2,8 +2,9 @@
 
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
-> **Next action**: R-0056 (flute + plucked strings) is Accepted and in
-> implementation; R-0057 (horn, timpani) and R-0058 (piano) follow.
+> **Next action**: R-0056 (flute + plucked strings) is implemented and in
+> review, waiting for Gustavo's A/B listening verdict; R-0057 (horn,
+> timpani) and R-0058 (piano) follow.
 
 ## Where the project is
 

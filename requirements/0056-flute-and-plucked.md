@@ -88,3 +88,4 @@ None. The four questions were settled on the recommendations (decision log).
 
 - 2026-12-04 — created as Draft with four open questions.
 - 2026-12-04 — Accepted; questions settled on the recommendations.
+- 2026-12-05 — Implemented (SPEC-0056 amendments); awaiting the owner's A/B verdict (AC9).
