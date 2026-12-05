@@ -1,11 +1,11 @@
 # R-0061 — The cave: a second refuge scene, on a shared scene engine
 
-- **Status:** Draft
+- **Status:** Done
 - **Milestone:** M10 — Refuge scenes
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-05
 - **Depends on:** R-0055 (trench demo in the repo, physical voices), R-0056 (flute, harp)
-- **Realized by:** SPEC-0061 (Draft)
+- **Realized by:** SPEC-0061 (Accepted)
 - **Verified by:** the browser checks below, a phone run of the fire mode, and the owner's verdict
 
 ## 1. Statement
@@ -99,23 +99,7 @@ scenes (the ship, the wormhole) cost only their own parts.
 
 ## 5. Open questions
 
-Recommendations in **bold**; settled when the owner reviews this PR.
-
-1. **Setting.** **The Late Cretaceous at night, with a time traveller's
-   gramophone by the fire.** The music chain stays the gramophone.
-2. **Which animals.**
-   - **A sauropod** (long neck, slow, deep footsteps).
-   - **A tyrannosaur** (stalks, sniffs, roars).
-   - **Pterosaurs** crossing the sky (screeches).
-   - **A small herd of hadrosaurs** (honks from their crests).
-3. **A close visit.** **Rarely, every 15–30 minutes, the tyrannosaur
-   comes close to the mouth:**
-   - a big silhouette, breathing, a low growl, dust trickling inside;
-   - then it leaves;
-   - never a loud jump scare: soft attacks, as in the trench.
-4. **Weather.** **Storms and calm stretches alternate.** In the calm
-   stretches you hear insects and frogs, and the sky shows stars and a
-   distant volcano glow.
+None. The four questions were settled on the recommendations (decision log).
 
 ## 6. Decision log
 
@@ -124,7 +108,9 @@ Recommendations in **bold**; settled when the owner reviews this PR.
 | 2026-12-05 | **The cave first; extract a shared scene engine before it** | Owner: "Cueva primero"; the engine avoids copying the trench page. |
 | 2026-12-05 | **Animal and dinosaur silhouettes outside** | Owner: "que se vean sombras de animales o dinosaurios". |
 | 2026-12-05 | **Fire mode: warm, dim, no blue, sleep timer** | Owner: the phone as warm flame light in the cave, "tal vez ayuda a dormir". |
+| 2026-12-05 | **Late Cretaceous with a traveller's gramophone; sauropod, tyrannosaur, pterosaurs, hadrosaurs; a rare close visit; storms alternating with calm** | Owner accepted the four recommendations after trying the scene: "Sí, acepta y mergea". |
 
 ## Changelog
 
 - 2026-12-05 — created as Draft with four open questions.
+- 2026-12-05 — Accepted on the recommendations and Done with the cave scene (#95); owner's verdict "Sí, acepta y mergea".

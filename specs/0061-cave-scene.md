@@ -1,6 +1,6 @@
 # SPEC-0061 — The cave scene and the shared scene engine
 
-- **Status:** Draft. Written on the recommended answers to R-0061 §5; revised if the owner picks otherwise.
+- **Status:** Accepted
 - **Realizes:** R-0061
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-05
@@ -201,7 +201,7 @@ rendering of video.
 
 ## 4. Open questions
 
-None of its own; R-0061 §5 is assumed at its recommendations.
+None. R-0061 §5 was settled on its recommendations.
 
 ## 5. Acceptance criteria mapping
 
