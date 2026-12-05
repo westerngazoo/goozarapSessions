@@ -185,6 +185,37 @@ pub enum StudyError {
 - The last three variants carry errors from goozarap's own constructors, which
   only ever see constants here; they exist so no path needs `unwrap` (R4).
 
+### 2.10 Measured on the implementation (2026-12-05)
+
+- **AC10, `wasm32`.** `gooz-ratio`, `gooz-dsp` and `gooz-synth` build for
+  `wasm32-unknown-unknown` (debug and release). A scratch `cdylib` outside the
+  workspace with two raw exports (`study_render`, `study_len`; LTO, one codegen
+  unit, `panic = "abort"`), without `wasm-opt` (not installed here):
+
+  | Profile | Raw | gzip -9 |
+  |---|---|---|
+  | `-O3` | 88.2 KB | 33.5 KB |
+  | `-O3`, stripped | 80.4 KB | 30.7 KB |
+  | `-Oz` | 74.5 KB | 30.6 KB |
+
+  Inside R-0125 §7's budget (≤ 100 KB raw, ≤ 40 KB gzip) even before
+  `wasm-opt`. Exports: `memory`, `study_render`, `study_len` (plus the
+  linker's `__data_end`, `__heap_base`).
+- **AC7, cost.** On a loaded M-series Mac (load average ≈ 14, so every figure
+  is inflated — the spike, re-run in the same minutes, took 92–111 ms where
+  R-0125 measured it quieter): 8 bars at 22.05 kHz native in 121–165 ms
+  (median of 5), the worst bar 13–20 ms, `finish` 22–30 ms; in V8 (Node,
+  `-O3`) 196–231 ms for the whole loop. The keys' sine bodies (`render_808`
+  per chord tone, ≈ 2 ms each at 22.05 kHz) are ≈ 75 % of a bar; `finish`
+  (three looped low-passes, a looped high-pass, staging) costs about 1.5 bars.
+  So the per-bar slice is near R-0125's 20 ms in the browser and `finish` is
+  over it; if Akademos' long-task check trips, the follow-ups are a staged
+  `finish` and a cheaper keys body — not done here.
+- **Robustness sweep** (release, not a test): 60 seeds × energies 0, 0.3,
+  0.6, 0.8, 1 × 22.05 and 44.1 kHz, 8 bars: worst energy above 5 kHz −31.7 dB,
+  worst per-bar RMS spread 1.28 dB, worst peak −4.00 dBFS, worst seam half the
+  largest inner step.
+
 ## 3. Code outline
 
 ```rust
@@ -297,3 +328,5 @@ All in `crates/*/tests/acceptance_r0057.rs` unless stated.
 ## Changelog
 
 - 2026-12-04 — created as Draft, implemented on the same branch for review.
+- 2026-12-05 — 18 dB/oct proposed (§5); brightness heard as energy above
+  2 kHz (§6, AC5); measurements (§2.10).
