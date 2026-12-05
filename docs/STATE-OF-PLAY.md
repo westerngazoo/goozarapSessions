@@ -2,10 +2,9 @@
 
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
-> **Next action**: R-0061 (the cave) is done; the scenes share one engine
-> in `demos/escenas/`. Next scene candidates: the space ship among nebulae,
-> then the wormhole. R-0059 (horn, timpani) and R-0060 (piano) wait in the
-> backlog.
+> **Next action**: Gustavo reviews R-0062 (the ship among nebulae, sleep
+> mode for every scene) and answers its four open questions. R-0059
+> (horn, timpani) and R-0060 (piano) wait in the backlog.
 
 ## Where the project is
 
