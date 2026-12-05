@@ -83,6 +83,25 @@ glow breathes at 0.1 Hz, between 70 and 100 %.
   with no arrival time. The note under "Afuera" explains vacuum and
   structure-borne sound.
 
+### Amendments from the implementation (2026-12-05)
+
+1. **Silent log entries.** The engine's outside log can mark an entry
+   `silent`. It then shows "en silencio" instead of an arrival time, and
+   the HUD skips it.
+2. **Asteroids are slower** (1.4–3.8 units/s from 32 units, one unit
+   being 100 m). At 4–9 units/s they crossed the window in under 10 s,
+   too fast to look at. A pass closer than 2.4 × 1.6 units fires a
+   thruster puff and a console chime, and is logged as "asteroide muy
+   cerca · esquivado".
+3. **The warp is not logged:** it is the ship's own event, not something
+   outside.
+4. **Defaults:** the Cámara preset (physical clarinet, cello, strings and
+   contrabass), "Tráfico espacial" at 50 %, the hull at 35 %. The Fourier
+   view sits bottom left in videos, clear of the window.
+5. **Console details:** a radar with the asteroids as blips, a screen
+   with the hull's six partials, status lights, a desk lamp and bolts on
+   the gramophone.
+
 ## 3. Acceptance criteria mapping
 
 - **AC1:** both other pages rebuild; a statement-level diff shows only the
@@ -107,3 +126,4 @@ glow breathes at 0.1 Hz, between 70 and 100 %.
 ## Changelog
 
 - 2026-12-05 — created as Draft.
+- 2026-12-05 — amendments from the implementation.
