@@ -756,7 +756,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   }
   function compose(og, withScope, elapsed) {
     og.drawImage(canvas, 0, 0, 1920, 1080);
-    if (withScope) { og.globalAlpha = 0.9; og.drawImage(sc, 32, 1080 - 330 - 32, 960, 330); /* bottom left: the gramophone stays visible */ og.globalAlpha = 1; }
+    /* Where the Fourier view sits in the video: the scene's choice (default bottom left), clear of what matters in its picture. */
+    if (withScope) { const [sx, sy] = SCENE.scopeAt || [32, 1080 - 330 - 32]; og.globalAlpha = 0.9; og.drawImage(sc, sx, sy, 960, 330); og.globalAlpha = 1; }
     if (elapsed < 12) { /* title card for the first seconds */
       og.globalAlpha = Math.max(0, Math.min(1, elapsed / 1.5, (12 - elapsed) / 2)); og.fillStyle = "#d9d4c7";
       og.font = "64px 'Special Elite', 'Courier New', monospace"; og.fillText(SCENE.title, 96, 150);
