@@ -163,6 +163,37 @@ changed:
 - **Controls:** one tap shows the controls (brightness, timer, leave);
   they fade after 4 s.
 
+### Amendments from the implementation (2026-12-05)
+
+Measured in the browser while building; each keeps the design and fixes
+a detail the draft guessed.
+
+1. **Engine extras.**
+   - The gramophone's drawing is shared (`drawGramophone`), since both
+     refuges have one.
+   - Pages get a `viewport` meta tag. The trench page never had one, so
+     on a phone it rendered 980 px wide.
+   - A scene may place the Fourier view in videos (`scopeAt`); the cave
+     puts it top left, because its fire is bottom left.
+2. **Fire mode has no blue at all** (`b = 0`, not `b ≤ 0.06·L`). With
+   8-bit rounding, the dimmest pixels measured `b/r = 0.11`. Measured now:
+   no pixel with blue, on a desktop and a 375×812 viewport.
+3. **Fire mode defaults to 35 % brightness, with flames sized on the
+   short side.** At 25 % the flame was barely visible on a phone held
+   upright. Flame gradients fade to the same amber at alpha 0: canvas
+   interpolates unpremultiplied, so fading to transparent black darkened
+   the edges.
+4. **The first close visit comes after 4–7 minutes**, then every 15–30,
+   so it happens in a normal listening session.
+5. **Animals enter at the edge of the mouth.** If the outside empties, a
+   new animal arrives within 5–15 s. The plain and the mist are drawn
+   lighter than any silhouette; with a dark ground the animals were
+   invisible.
+6. **The chaos slider is "Vida afuera"**: animal and lightning rates. At
+   0 the outside is empty and only the rain is left.
+7. **Ducking:** a near strike and the close visit dip the music to 0.8
+   of its level (−1.9 dB), and it recovers within seconds.
+
 ## 3. Non-goals
 
 The Rust scene model, new instruments, the other scenes, offline
@@ -207,3 +238,4 @@ None of its own; R-0061 §5 is assumed at its recommendations.
 ## Changelog
 
 - 2026-12-05 — created as Draft.
+- 2026-12-05 — amendments from the implementation.
