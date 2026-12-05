@@ -54,8 +54,9 @@ pub extern "C" fn gp_init(sample_rate: u32) -> i32 {
     })
 }
 
-/// Adds a live voice: 0 violin, 1 cello, 2 contrabass, 3 clarinet. Setup only
-/// (allocates). Returns the voice index (0–7) or `NOT_INITIALISED`,
+/// Adds a live voice: 0 violin, 1 cello, 2 contrabass, 3 clarinet, 4 flute,
+/// 5 harp, 6 nylon guitar. Setup only (allocates). Returns the voice index
+/// (`0..MAX_VOICES`) or `NOT_INITIALISED`,
 /// `NO_SUCH_VOICE` (engine full) or `UNKNOWN_KIND`.
 #[unsafe(no_mangle)]
 pub extern "C" fn gp_add_voice(kind: u32) -> i32 {
@@ -67,7 +68,7 @@ pub extern "C" fn gp_add_voice(kind: u32) -> i32 {
 
 /// Queues a note on `voice`, times in seconds since `gp_init`. Never
 /// allocates. Returns 0 or a note-validation code (`NON_FINITE` …
-/// `GLIDE`, `NO_SUCH_VOICE`, `NOT_INITIALISED`); a rejected note changes nothing.
+/// `GLIDE_NOT_SUPPORTED`, `NO_SUCH_VOICE`, `NOT_INITIALISED`); a rejected note changes nothing.
 #[unsafe(no_mangle)]
 pub extern "C" fn gp_schedule(
     voice: u32,

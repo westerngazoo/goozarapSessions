@@ -1,19 +1,21 @@
-// AudioWorklet processor for gooz-physical's live voices (R-0055 / SPEC-0055).
+// AudioWorklet processor for gooz-physical's live voices (R-0055 / SPEC-0055; R-0056 kinds 4–6).
 //
 // The page compiles the WebAssembly module on the main thread and passes the
 // compiled Module in processorOptions as { module, kinds } (kinds: 0 violin,
-// 1 cello, 2 contrabass, 3 clarinet). The processor instantiates it, creates
+// 1 cello, 2 contrabass, 3 clarinet, 4 flute, 5 harp, 6 nylon guitar; up to
+// MAX_VOICES of them). The processor instantiates it, creates
 // one voice per kind and renders one mono output per voice. Notes arrive on
 // the port as { voice, hz, start, duration, dynamics, glide } with `start` in
 // AudioContext seconds. Errors go back on the port; process() never throws.
 
 const BLOCK = 128;
+const MAX_VOICES = 16; // engine.rs MAX_VOICES
 const ERRORS = {
   [-1]: "not initialised", [-2]: "already initialised", [-3]: "invalid sample rate",
   [-4]: "no such voice", [-5]: "unknown kind", [-6]: "too many frames",
   [-10]: "non-finite value", [-11]: "pitch out of range", [-12]: "bad timing",
   [-13]: "overlap", [-14]: "late", [-15]: "queue full", [-16]: "dynamics", [-17]: "glide",
-  [-18]: "rejected",
+  [-18]: "rejected", [-19]: "glide not supported",
 };
 
 class GoozPhysicalProcessor extends AudioWorkletProcessor {
@@ -54,7 +56,7 @@ class GoozPhysicalProcessor extends AudioWorkletProcessor {
     // The engine never allocates after setup, so memory does not grow and the view stays valid;
     // rebuild it only if the buffer was replaced.
     if (!this.view || this.view.buffer !== this.wasm.memory.buffer) {
-      this.view = new Float32Array(this.wasm.memory.buffer, this.wasm.gp_output(), 8 * BLOCK);
+      this.view = new Float32Array(this.wasm.memory.buffer, this.wasm.gp_output(), MAX_VOICES * BLOCK);
     }
     for (let v = 0; v < this.voices.length && v < outputs.length; v++) {
       const out = outputs[v][0], base = v * BLOCK;
