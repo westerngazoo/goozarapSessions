@@ -530,7 +530,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
       if (!window.AudioWorkletNode || !window.WebAssembly || WASM_B64.startsWith("__")) throw new Error("not built with WebAssembly");
       const bytes = Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0));
       const module = await WebAssembly.compile(bytes);
-      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET_SRC], { type: "application/javascript" })));
+      /* A data: URL first: from file:// the page's origin is null and Chrome refuses blob: worklets
+         ("Not allowed to load local resource"), but a data: module passes the worklet's CORS fetch.
+         The blob: URL stays as the fallback for browsers that refuse data: modules. */
+      const src = WORKLET_SRC;
+      try { await ctx.audioWorklet.addModule("data:text/javascript;base64," + btoa(unescape(encodeURIComponent(src)))); }
+      catch { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: "application/javascript" }))); }
       const node = new AudioWorkletNode(ctx, "gooz-physical", {
         numberOfInputs: 0, numberOfOutputs: PHYS.length, outputChannelCount: PHYS.map(() => 1),
         processorOptions: { module, kinds: PHYS.map((v) => v.kind) },
@@ -698,7 +703,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   let timer = 0;
   async function enter() {
     if (running) return;
-    if (!ctx) { buildGraph(); await initPhysical(); }
+    if (!ctx) { buildGraph(); await initPhysical(); if (new URLSearchParams(location.search).get("debug") === "1") console.info("physical:", $("physInfo").textContent); }
     await ctx.resume();
     nextEighth = ctx.currentTime + 0.2; SCENE.onEnter(ctx.currentTime);
     running = true; $("start").hidden = true; timer = setInterval(tick, 25); tick();
