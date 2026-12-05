@@ -10,7 +10,8 @@
 //! Rhythm is the same idea in time: a [`Pattern`] is a Euclidean rhythm
 //! `E(k, n)` (the "sparse↔busy" control), a [`BarGrid`] subdivides a bar and
 //! [quantizes][BarGrid::quantize] onto it, [`Polyrhythm`] composes two pulse
-//! streams, and [`Tempo`] maps bar phases to wall-clock time.
+//! streams, [`Tempo`] maps bar phases to wall-clock time, and [`Swing`]
+//! delays the off-beat of each step pair (R-0057).
 //!
 //! Bounded responsibility: math only. No I/O, no audio, no allocation on the
 //! snapping hot path, and no dependencies on any other workspace crate.
@@ -40,6 +41,7 @@ mod grid;
 mod math;
 mod ratio;
 mod rhythm;
+mod swing;
 
 pub use beat::{BarGrid, Polyrhythm, QuantizedBeat, Tempo};
 pub use beat_error::BeatError;
@@ -47,3 +49,4 @@ pub use error::RatioError;
 pub use grid::{PitchGrid, SnappedPitch};
 pub use ratio::Ratio;
 pub use rhythm::Pattern;
+pub use swing::Swing;

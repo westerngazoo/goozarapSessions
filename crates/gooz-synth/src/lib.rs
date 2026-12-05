@@ -46,7 +46,7 @@ mod string;
 pub use bass::{Bass808, BassNote, render_808};
 pub use beat::{BeatVoice, pattern_onsets, render_beat};
 pub use distortion::Distortion;
-pub use drums::DrumKind;
+pub use drums::{DrumKind, render_hit};
 pub use gooz_ratio::Pattern;
 pub use render::{RenderConfig, render_notes};
 pub use sampler::{Sampler, render_sampled_notes};

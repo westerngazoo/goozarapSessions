@@ -15,6 +15,36 @@ const KICK_SEED: u64 = 0xA5A5_A5A5_A5A5_A5A5;
 const SNARE_SEED: u64 = 0x5A5A_5A5A_5A5A_5A5A;
 const HAT_SEED: u64 = 0xDEAD_BEEF_CAFE_BABE;
 
+/// One drum hit on its own: the kit's one-shot exactly as [`render_beat`]
+/// places it, unscaled — a kick of 0.20 s, a snare of 0.15 s, a hi-hat of
+/// 0.05 s, each starting at full level (`|x| ≤ 1`) and decaying. Lets a caller
+/// place hits anywhere (swung, laid back), where `render_beat` renders only
+/// whole bars on the straight grid. Realizes R-0057 / SPEC-0057 §2.6.
+///
+/// Deterministic (each voice has a fixed seed). A zero `sample_rate` gives an
+/// empty buffer.
+///
+/// [`render_beat`]: crate::render_beat
+///
+/// ```
+/// use gooz_synth::{DrumKind, render_hit};
+///
+/// let kick = render_hit(DrumKind::Kick, 48_000);
+/// assert_eq!(kick.len(), 9_600); // 0.20 s
+/// assert!(kick.iter().all(|s| s.abs() <= 1.0));
+/// assert!(render_hit(DrumKind::HiHat, 0).is_empty());
+/// ```
+pub fn render_hit(kind: DrumKind, sample_rate: u32) -> Vec<f32> {
+    if sample_rate == 0 {
+        return Vec::new();
+    }
+    match kind {
+        DrumKind::Kick => synthesize_kick(sample_rate, KICK_SEED),
+        DrumKind::Snare => synthesize_snare(sample_rate, SNARE_SEED),
+        DrumKind::HiHat => synthesize_hat(sample_rate, HAT_SEED),
+    }
+}
+
 /// Renders a single drum hit into `out` starting at `offset`.
 pub(crate) fn mix_hit(
     kind: DrumKind,
@@ -26,11 +56,7 @@ pub(crate) fn mix_hit(
     if sample_rate == 0 || level <= 0.0 {
         return;
     }
-    let hit = match kind {
-        DrumKind::Kick => synthesize_kick(sample_rate, KICK_SEED),
-        DrumKind::Snare => synthesize_snare(sample_rate, SNARE_SEED),
-        DrumKind::HiHat => synthesize_hat(sample_rate, HAT_SEED),
-    };
+    let hit = render_hit(kind, sample_rate);
     let gain = level.clamp(0.0, 1.0);
     let end = offset.saturating_add(hit.len()).min(out.len());
     for (dst, &sample) in out[offset..end].iter_mut().zip(&hit[..end - offset]) {

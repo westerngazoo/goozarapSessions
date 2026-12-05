@@ -7,6 +7,11 @@
 //! of the Easy Mode hum→riff loop (R-0006 then snaps the notes onto the ratio
 //! grid).
 //!
+//! For rendering it also holds the signal operations R-0057 needed: one-pole
+//! [`LowPass`] / [`HighPass`] filters with a seamless looped mode,
+//! [`mix_wrapped`] (mixing into a loop, tails folding back) and
+//! [`stage_loudness`] (an RMS target under a peak ceiling).
+//!
 //! Bounded responsibility: signal analysis over `&[f32]` + sample rate. No
 //! device I/O, no scheduling — it sits below the audio engine. Offline only;
 //! monophonic. Realizes R-0005 / SPEC-0005.
@@ -29,7 +34,10 @@
 //! ```
 
 mod error;
+mod filter;
 mod follow;
+mod level;
+mod looping;
 mod onset;
 mod quantize;
 mod shift;
@@ -39,7 +47,10 @@ mod validate;
 mod yin;
 
 pub use error::DspError;
+pub use filter::{HighPass, LowPass};
 pub use follow::{Follow, MAX_BPM, MIN_BPM, first_sung_note, follow, follow_take, tempo_of};
+pub use level::stage_loudness;
+pub use looping::mix_wrapped;
 pub use onset::detect_onsets;
 pub use quantize::{QuantizedNote, quantize_notes};
 pub use shift::{max_output_samples, shift_pitch};

@@ -24,6 +24,8 @@ pub enum BeatError {
     InvalidPhase,
     /// A tempo or beats-per-bar value was non-finite or non-positive.
     InvalidTempo,
+    /// A swing fraction was not in `[0.5, 0.75]` (or was NaN).
+    InvalidSwing,
 }
 
 impl fmt::Display for BeatError {
@@ -33,6 +35,7 @@ impl fmt::Display for BeatError {
             BeatError::TooManyOnsets => "a euclidean rhythm cannot have more onsets than steps",
             BeatError::InvalidPhase => "a bar phase must be finite",
             BeatError::InvalidTempo => "tempo and beats per bar must be finite and positive",
+            BeatError::InvalidSwing => "a swing fraction must lie in [0.5, 0.75]",
         };
         f.write_str(message)
     }
