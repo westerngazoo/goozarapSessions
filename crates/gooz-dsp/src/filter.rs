@@ -87,9 +87,7 @@ impl LowPass {
     /// ```
     pub fn process(&mut self, buf: &mut [f32]) -> Result<(), DspError> {
         finite(buf)?;
-        for x in buf.iter_mut() {
-            *x = self.tick(f64::from(*x)) as f32;
-        }
+        self.run(buf);
         Ok(())
     }
 
@@ -114,17 +112,19 @@ impl LowPass {
     /// # Ok::<(), gooz_dsp::DspError>(())
     /// ```
     pub fn process_looped(&mut self, buf: &mut [f32]) -> Result<(), DspError> {
-        self.settle_looped(buf)?;
-        self.process(buf)
+        finite(buf)?;
+        self.settle_looped(buf);
+        self.run(buf);
+        Ok(())
     }
 
     /// Sets the state to the periodic steady state for one period `buf`:
     /// `y = y₀ₑ / (1 − pᴺ)`, where `y₀ₑ` is the end output from rest and
-    /// `p = 1 − a`. Reads `buf`, never writes it.
-    fn settle_looped(&mut self, buf: &[f32]) -> Result<(), DspError> {
-        finite(buf)?;
+    /// `p = 1 − a`. Reads `buf`, never writes it. `buf` is finite (checked by
+    /// the caller); an empty one leaves the state alone.
+    fn settle_looped(&mut self, buf: &[f32]) {
         if buf.is_empty() {
-            return Ok(());
+            return;
         }
         self.y = 0.0;
         for &x in buf {
@@ -133,7 +133,13 @@ impl LowPass {
         // 1 − pᴺ = 1 − e^(−N·2π f_c / f_s), via expm1. Positive for N ≥ 1.
         let gain = -(-(buf.len() as f64) * self.log_pole).exp_m1();
         self.y /= gain;
-        Ok(())
+    }
+
+    /// Filters a buffer already checked finite.
+    fn run(&mut self, buf: &mut [f32]) {
+        for x in buf.iter_mut() {
+            *x = self.tick(f64::from(*x)) as f32;
+        }
     }
 
     /// One step of the recurrence.
@@ -191,10 +197,7 @@ impl HighPass {
     /// ```
     pub fn process(&mut self, buf: &mut [f32]) -> Result<(), DspError> {
         finite(buf)?;
-        for x in buf.iter_mut() {
-            let input = f64::from(*x);
-            *x = (input - self.low.tick(input)) as f32;
-        }
+        self.run(buf);
         Ok(())
     }
 
@@ -214,8 +217,18 @@ impl HighPass {
     /// # Ok::<(), gooz_dsp::DspError>(())
     /// ```
     pub fn process_looped(&mut self, buf: &mut [f32]) -> Result<(), DspError> {
-        self.low.settle_looped(buf)?;
-        self.process(buf)
+        finite(buf)?;
+        self.low.settle_looped(buf);
+        self.run(buf);
+        Ok(())
+    }
+
+    /// Filters a buffer already checked finite.
+    fn run(&mut self, buf: &mut [f32]) {
+        for x in buf.iter_mut() {
+            let input = f64::from(*x);
+            *x = (input - self.low.tick(input)) as f32;
+        }
     }
 }
 
