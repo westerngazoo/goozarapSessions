@@ -56,8 +56,8 @@ One-pole low-pass, `y[n] = y[n−1] + a·(x[n] − y[n−1])`,
 `a = 1 − e^(−2π f_c / f_s)` (Smith, *Introduction to Digital Filters*, the
 one-pole section; computed with `expm1` for accuracy at low cutoffs). The
 high-pass is its complement, `x − lowpass(x)`, so a high-pass is a low-pass
-inside (no duplicated recurrence). 6 dB/oct each; cascading two gives the
-12 dB/oct master low-pass of the table. State is `f64`; buffers are `f32`.
+inside (no duplicated recurrence). 6 dB/oct each; the master low-pass
+cascades three (18 dB/oct, §2.8). State is `f64`; buffers are `f32`.
 
 - `LowPass::new(cutoff_hz, sample_rate)` / `HighPass::new(…)`: rejects a zero
   sample rate (`InvalidSampleRate`) and a cutoff that is not finite, not
@@ -153,7 +153,7 @@ Every event of bar `b` is rendered and mixed into a loop buffer of exactly
 `round(bars · bar_secs · f_s)` samples with `mix_wrapped`, at
 `round(t · f_s) mod N` (a negative jitter wraps to the loop's end). Tails that
 ring past the end fold onto the start. After the last bar, the master chain:
-two `LowPass::process_looped` at `brightness_hz` (12 dB/oct), one
+three `LowPass::process_looped` at `brightness_hz` (18 dB/oct), one
 `HighPass::process_looped` at 40 Hz (the kick's rumble), then
 `stage_loudness(0.1, 0.631)`: −20 dBFS RMS, peak ≤ −4 dBFS (1 dB under
 R-0125's −3 dBFS budget). Because the mix wraps and the filters are periodic,
@@ -235,6 +235,17 @@ for `gooz-synth` is suggested in the PR, not made here).
 
 - **Error contract** (§2.9): reject vs. clamp, the 32-bar and 16–192 kHz
   limits — the owner's review.
+- **18 dB/oct, not 12.** R-0125 §6 says 12 dB/oct, and also asks for the
+  energy above 5 kHz to be ≥ 30 dB under the total. Measured with a Welch
+  spectrum (Hann, 4096-sample frames, hop 2048), the spike gives at
+  22.05 kHz −37 / −33 / −29 / −27 dB at energy 0 / 0.5 / 0.75 / 1 (at
+  44.1 kHz: −40 / −35 / −31 / −29.5), and this arrangement at 12 dB/oct
+  agrees (−38.5 / −33.2 / −29.8 / −27.6). The HF comes from the noise-excited
+  voices — muting the keys plucks gains 2.3 dB, the snare 2.1 dB, the hats
+  0.8 dB — and sits just above the cutoff, where two poles barely act. A third
+  pole at the same cutoffs gives −46.5 / −39 / −34.7 / −32 dB (44.1 kHz: −48 /
+  −41 / −34). Adopted pending the owner's ear; the alternative is 12 dB/oct
+  with softer pluck excitation and drums.
 - **The balance of the parts** differs slightly from the spike: the spike
   peak-normalised all plucks together (`render_notes`), which a per-bar render
   cannot do; here each part has a fixed gain. The listening run judges it.
@@ -251,7 +262,9 @@ All in `crates/*/tests/acceptance_r0057.rs` unless stated.
 - [ ] **AC4** → same inputs bit-identical; another seed differs.
 - [ ] **AC5** → `StudyKnobs` equals the table at 0/0.5/1; tempo, tension and
   brightness strictly rise and density (onsets + hits + notes per bar) rises
-  over an energy sweep; the render is shorter and its spectral centroid higher.
+  over an energy sweep; the render is shorter and, per seed, its share of
+  energy above 2 kHz strictly higher (the sub-bass dominates the spectral
+  centroid, which is therefore not used).
 - [ ] **AC6** → Welch power spectrum: energy above 5 kHz ≥ 30 dB under the
   total at 22 050 and 44 100 Hz; per-bar RMS spread ≤ 2 dB.
 - [ ] **AC7** → bar-by-bar render then `finish` equals `study_loop` bit for

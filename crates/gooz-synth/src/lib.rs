@@ -15,6 +15,10 @@
 //! says where a pattern's hits land, so a bass can follow the kick to the
 //! sample. Realizes R-0033 / SPEC-0033.
 //!
+//! The study loop ([`study_loop`], [`StudyLoop`]) is a seamless lofi bed from
+//! one «calma ↔ energía» control and a seed, renderable a bar at a time, for
+//! Akademos to play in the browser. Realizes R-0057 / SPEC-0057.
+//!
 //! Bounded responsibility: notes/patterns → instrument audio. No device I/O, no
 //! transport, no analysis. Realizes R-0007 / SPEC-0007 and R-0009 / SPEC-0009.
 //!
@@ -42,6 +46,7 @@ mod mix;
 mod render;
 mod sampler;
 mod string;
+mod study;
 
 pub use bass::{Bass808, BassNote, render_808};
 pub use beat::{BeatVoice, pattern_onsets, render_beat};
@@ -50,6 +55,9 @@ pub use drums::{DrumKind, render_hit};
 pub use gooz_ratio::Pattern;
 pub use render::{RenderConfig, render_notes};
 pub use sampler::{Sampler, render_sampled_notes};
+pub use study::{
+    MAX_BARS, MAX_SAMPLE_RATE, MIN_SAMPLE_RATE, StudyError, StudyKnobs, StudyLoop, study_loop,
+};
 
 // Re-exported so callers can construct `render_notes`'s `QuantizedNote` input
 // (and read its `degree`) naming only `gooz-synth`.
