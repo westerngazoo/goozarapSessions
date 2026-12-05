@@ -170,6 +170,7 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0056 | Physical-model flute (jet drive, open tube) and plucked strings (extended Karplus–Strong: harp, nylon guitar), live and in the demo | SPEC-0056 | Done |
 | R-0059 | Physical-model horn (lip reed) and timpani (modal membrane) | — | Backlog |
 | R-0060 | Physical-model piano (felt hammer, unison strings, soundboard) | — | Backlog |
+| R-0061 | The cave: a second refuge scene in the browser (fire, storm, dinosaur silhouettes, light-then-sound) on a scene engine shared with the trench, plus a warm "fire mode" for falling asleep | SPEC-0061 | Done |
 
 **Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),
 R-0038 (ratio pitch shift, for time dilation), R-0039 (sampler, for user
