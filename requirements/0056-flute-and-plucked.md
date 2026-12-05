@@ -1,11 +1,11 @@
 # R-0056 — Physical-model flute and plucked strings
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** M10 — Refuge scenes (instrument synthesis, after R-0054 and R-0055)
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-04
 - **Depends on:** R-0054 (`gooz-physical`), R-0055 (live voices, WASM bridge)
-- **Realized by:** SPEC-0056 (Draft)
+- **Realized by:** SPEC-0056 (Accepted)
 - **Verified by:** acceptance tests derived from the ACs below, an A/B listening run, and the demo
 
 ## 1. Statement
@@ -72,29 +72,19 @@ the piano (harp).
 
 ## 5. Open questions
 
-Recommendations in **bold**; settled when the owner reviews this PR.
-
-1. **Plucked presets.** **Harp and nylon guitar**; or add an **electric
-   guitar** (magnetic pickup position plus an amp nonlinearity — the
-   "Hendrix" half of the blues symphony) now rather than in a later
-   requirement.
-2. **What a plucked note's duration means.** **The string is damped at
-   the note's end** (like a hand on the strings), so the composer
-   controls how long it rings; or plucked notes always ring out
-   regardless of duration.
-3. **Bends on plucked strings.** **Allowed on the guitar (string
-   bending, for blue notes), not on the harp** (a harp string cannot be
-   bent; a glide there is rejected as out of the instrument's technique).
-4. **The demo.** **Flute joins the melody rotation, harp can take the
-   Alberti, and a new "Sueño" preset (flute, harp, physical strings,
-   contrabass) is tuned for studying.**
+None. The four questions were settled on the recommendations (decision log).
 
 ## 6. Decision log
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
 | 2026-12-04 | **Split the remaining instruments: R-0056 flute + plucked strings, R-0057 horn + timpani, R-0058 piano** | Owner: "Sí, R-0056". One new mechanism family per requirement keeps PRs reviewable. |
+| 2026-12-04 | **Plucked presets: harp and nylon guitar; electric guitar later** | Owner accepted the recommendation ("Sí, acepto y sigue"). |
+| 2026-12-04 | **A plucked string is damped at the note's end** | The composer controls the ring; same `Note` meaning as the other instruments. |
+| 2026-12-04 | **Bends on the guitar, rejected on the harp** | A harp string cannot be bent; a glide there is a typed error. |
+| 2026-12-04 | **Demo: flute in the melody rotation, harp/guitar in the Alberti, new "Sueño" preset** | Owner accepted the recommendation. |
 
 ## Changelog
 
 - 2026-12-04 — created as Draft with four open questions.
+- 2026-12-04 — Accepted; questions settled on the recommendations.

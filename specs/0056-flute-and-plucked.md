@@ -1,6 +1,6 @@
 # SPEC-0056 — Physical-model flute and plucked strings
 
-- **Status:** Draft — written on the recommended answers to R-0056 §5; revised if the owner picks otherwise
+- **Status:** Accepted
 - **Realizes:** R-0056
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-04
@@ -106,7 +106,7 @@ Brass, timpani, piano; polyphony inside a voice; extended techniques.
 
 ## 5. Open questions
 
-None of its own; R-0056 §5 assumed at its recommendations.
+None. R-0056 §5 settled on its recommendations.
 
 ## 6. Acceptance criteria mapping
 
@@ -141,3 +141,4 @@ None of its own; R-0056 §5 assumed at its recommendations.
 ## Changelog
 
 - 2026-12-04 — created as Draft.
+- 2026-12-04 — Accepted with R-0056.
