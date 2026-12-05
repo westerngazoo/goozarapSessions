@@ -113,10 +113,11 @@ owner's review.
 | 2026-12-04 | **The arrangement lives in goozarap; Akademos plays it** | Owner, Akademos R-0125 P5: «en goozarap». Music code in one repo, under the spectral tests and the listening run. |
 | 2026-12-04 | **The mapping is R-0125 §6's table** | The spike's values, accepted with R-0125 («acepto lo recomendado»). |
 | 2026-12-04 | **Numbered R-0057** | R-0056 is taken by the flute branch. |
-| 2026-12-05 | **Proposed (Claude), for the owner: the master low-pass is 18 dB/oct, not R-0125's 12** | R-0125 §6's table and its «≥ 30 dB under above 5 kHz» cannot both hold: measured with a Welch/Hann spectrum, the spike itself leaves the energy above 5 kHz only 27 dB under the total at energía (22.05 kHz; 29.5 dB at 44.1 kHz), and so does this arrangement at 12 dB/oct. A third pole at the same cutoffs gives 32–34 dB. Alternative: keep 12 dB/oct and soften the noise-excited voices (pluck excitation, snare, hat). |
+| 2026-12-05 | **The master low-pass is 18 dB/oct, not R-0125's 12** (proposed by Claude; decided by the owner on 2026-12-05: «18 dB/oct») | R-0125 §6's table and its «≥ 30 dB under above 5 kHz» cannot both hold: measured with a Welch/Hann spectrum, the spike itself leaves the energy above 5 kHz only 27 dB under the total at energía (22.05 kHz; 29.5 dB at 44.1 kHz), and so does this arrangement at 12 dB/oct. A third pole at the same cutoffs gives 32–34 dB. Alternative: keep 12 dB/oct and soften the noise-excited voices (pluck excitation, snare, hat). |
 
 ## Changelog
 
 - 2026-12-04 — created as Accepted, on the owner's decision in Akademos R-0125 P5.
 - 2026-12-05 — AC5's audible brightness is the share of energy above 2 kHz (the
   sub-bass dominates the spectral centroid); 18 dB/oct proposed (decision log).
+- 2026-12-05 — the owner decided 18 dB/oct.

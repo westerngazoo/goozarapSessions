@@ -266,17 +266,6 @@ for `gooz-synth` is suggested in the PR, not made here).
 
 - **Error contract** (§2.9): reject vs. clamp, the 32-bar and 16–192 kHz
   limits — the owner's review.
-- **18 dB/oct, not 12.** R-0125 §6 says 12 dB/oct, and also asks for the
-  energy above 5 kHz to be ≥ 30 dB under the total. Measured with a Welch
-  spectrum (Hann, 4096-sample frames, hop 2048), the spike gives at
-  22.05 kHz −37 / −33 / −29 / −27 dB at energy 0 / 0.5 / 0.75 / 1 (at
-  44.1 kHz: −40 / −35 / −31 / −29.5), and this arrangement at 12 dB/oct
-  agrees (−38.5 / −33.2 / −29.8 / −27.6). The HF comes from the noise-excited
-  voices — muting the keys plucks gains 2.3 dB, the snare 2.1 dB, the hats
-  0.8 dB — and sits just above the cutoff, where two poles barely act. A third
-  pole at the same cutoffs gives −46.5 / −39 / −34.7 / −32 dB (44.1 kHz: −48 /
-  −41 / −34). Adopted pending the owner's ear; the alternative is 12 dB/oct
-  with softer pluck excitation and drums.
 - **The balance of the parts** differs slightly from the spike: the spike
   peak-normalised all plucks together (`render_notes`), which a per-bar render
   cannot do; here each part has a fixed gain. The listening run judges it.
@@ -324,9 +313,11 @@ All in `crates/*/tests/acceptance_r0057.rs` unless stated.
 | 2026-12-04 | The arrangement in `gooz-synth`; primitives in `gooz-ratio` / `gooz-dsp` / `gooz-synth` by concern | Akademos pins `gooz-ratio` + `gooz-synth` (R-0125 P6); no new dependency, INV-6 unchanged. |
 | 2026-12-04 | Looped filtering by the closed-form periodic steady state | Exact for any cutoff and one extra pass; the spike's fixed priming was approximate. |
 | 2026-12-04 | One computation for both forms: the one-call form is the per-bar form run to the end | AC7 by construction; one path to test. |
+| 2026-12-05 | The master low-pass is 18 dB/oct, not R-0125's 12 (the owner: «18 dB/oct») | R-0125 §6 also asks for the energy above 5 kHz ≥ 30 dB under the total; at 12 dB/oct the arrangement gives −27.6 dB at energía, a third pole at the same cutoffs −32 dB (Welch, Hann 4096, 22.05 kHz). The alternative, 12 dB/oct with softer pluck excitation and drums, was not taken. |
 
 ## Changelog
 
 - 2026-12-04 — created as Draft, implemented on the same branch for review.
 - 2026-12-05 — 18 dB/oct proposed (§5); brightness heard as energy above
   2 kHz (§6, AC5); measurements (§2.10).
+- 2026-12-05 — 18 dB/oct decided by the owner; moved from §5 to the decision log.
