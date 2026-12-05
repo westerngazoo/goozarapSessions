@@ -177,6 +177,15 @@ diegetic playback). R-0054 is the first piece of that split: the
 instruments themselves, by physical modelling; it depends only on R-0001
 and R-0044 and can be specified now.
 
+### Requests from other projects
+
+Capabilities another of the owner's projects asked goozarap for. They follow
+the same requirement loop; they belong to no milestone of their own.
+
+| Req | Capability | Spec | Status |
+|-----|------------|------|--------|
+| R-0057 | Study loop for Akademos (R-0125 P5): a seamless lofi bed from one «calma ↔ energía» control and a seed, renderable bar by bar, plus the primitives it needs (swing, one drum hit, low/high-pass, wrap-around mixing, loudness staging) | SPEC-0057 | In review |
+
 ## Sequencing rules
 
 - A requirement enters `Discussing` only when every requirement it depends on is
