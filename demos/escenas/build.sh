@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Builds the trench demo with the physical instruments inlined (R-0055 / SPEC-0055).
+# Builds the refuge scenes with the physical instruments inlined (R-0055 / SPEC-0055; SPEC-0061).
 #
 # 1. compiles crates/gooz-physical-wasm for wasm32-unknown-unknown (release);
 # 2. checks the module's exports (when Node is installed) against the documented list;
-# 3. writes dist/trinchera.html with the module (base64) and the AudioWorklet source inlined,
-#    so the page works from file:// and from a published link, with no fetch.
+# 3. for every scene file <name>.js next to engine.html, writes dist/<name>.html: the engine with
+#    the scene inserted inside its closure, the module (base64) and the AudioWorklet source inlined,
+#    so each page works from file:// and from a published link, with no fetch.
 #
-# Usage: demos/trinchera/build.sh   →   demos/trinchera/dist/trinchera.html
+# Usage: demos/escenas/build.sh   →   demos/escenas/dist/<scene>.html
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -29,15 +30,24 @@ else
 fi
 
 mkdir -p "$HERE/dist"
-python3 - "$HERE/trinchera.html" "$WASM" "$WORKLET" "$HERE/dist/trinchera.html" <<'PY'
-import base64, json, sys
-page, wasm, worklet, out = sys.argv[1:]
+for SCENE in "$HERE"/*.js; do
+  NAME="$(basename "$SCENE" .js)"
+  python3 - "$HERE/engine.html" "$SCENE" "$WASM" "$WORKLET" "$HERE/dist/$NAME.html" <<'PY'
+import base64, json, re, sys
+page, scene, wasm, worklet, out = sys.argv[1:]
 html = open(page, encoding="utf-8").read()
-for marker in ('"__GOOZ_WASM_B64__"', '"__GOOZ_WORKLET_SRC__"'):
+code = open(scene, encoding="utf-8").read()
+for marker in ('"__GOOZ_WASM_B64__"', '"__GOOZ_WORKLET_SRC__"', "/*__SCENE__*/", "__SCENE_TITLE__"):
     if html.count(marker) != 1:
         sys.exit(f"marker {marker} must appear exactly once in {page}")
+name = re.search(r'^\s*name:\s*"([^"]+)"', code, re.M)
+if not name:
+    sys.exit(f"{scene}: SCENE.name not found")
+html = html.replace("__SCENE_TITLE__", name.group(1))
+html = html.replace("/*__SCENE__*/", code)
 html = html.replace('"__GOOZ_WASM_B64__"', json.dumps(base64.b64encode(open(wasm, "rb").read()).decode()))
 html = html.replace('"__GOOZ_WORKLET_SRC__"', json.dumps(open(worklet, encoding="utf-8").read()))
 open(out, "w", encoding="utf-8").write(html)
 print(f"wrote {out} ({len(html) // 1024} KiB)")
 PY
+done
