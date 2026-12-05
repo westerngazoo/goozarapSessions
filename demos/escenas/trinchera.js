@@ -21,6 +21,7 @@ const SCENE = {
   tickOutside: (now, c) => scheduleOutside(now, c),
   tickInside(now) { if (now >= nextDrip) { drip(now + 0.05); nextDrip = now + 8 + rand() * 22; } },
   drawWorld,
+  sleep: { label: "Lámpara (para dormir)", paint: paintLamp },
 };
 const HORIZON = H * 0.52;
 let skyBus, drone, nextDrip = 0;
@@ -265,4 +266,19 @@ function drawWorld(g, t) {
     g.strokeStyle = "rgba(170,180,190,0.22)"; g.lineWidth = 1;
     for (const d of drops) { d[1] += d[2]; if (d[1] > H) { d[1] = -10; d[0] = Math.random() * W; } g.beginPath(); g.moveTo(d[0], d[1]); g.lineTo(d[0] - 2, d[1] + d[2]); g.stroke(); }
   }
+}
+
+/* Sleep mode (engine, SPEC-0062): the trench's oil lamp, a steadier flame than a fire. */
+function paintLamp(g, w, h, t, level, amber) {
+  const m = Math.min(w, h), cx = w * 0.5, cy = h * 0.55, flick = 0.9 + 0.06 * Math.sin(t * 0.9) + 0.04 * Math.sin(t * 2.3 + 1);
+  const L = level * flick, R = Math.max(w, h) * 0.9;
+  const glow = g.createRadialGradient(cx, cy, 0, cx, cy, R);
+  glow.addColorStop(0, amber(L * 0.9, 0.45)); glow.addColorStop(0.4, amber(L * 0.35, 0.38)); glow.addColorStop(1, amber(0, 0.3));
+  g.fillStyle = glow; g.fillRect(0, 0, w, h);
+  const fh = m * 0.16 * (0.95 + 0.05 * Math.sin(t * 1.7)), fw = m * 0.045, sway = m * 0.004 * Math.sin(t * 1.1), core = Math.min(1, L * 2.2);
+  const fl = g.createLinearGradient(cx, cy + fh * 0.3, cx, cy - fh);
+  fl.addColorStop(0, amber(core, 0.6, 0.95)); fl.addColorStop(1, amber(core, 0.5, 0));
+  g.fillStyle = fl; g.beginPath(); g.moveTo(cx - fw, cy + fh * 0.3);
+  g.quadraticCurveTo(cx - fw * 1.1 + sway, cy - fh * 0.4, cx + sway * 2, cy - fh); g.quadraticCurveTo(cx + fw * 1.1 + sway, cy - fh * 0.4, cx + fw, cy + fh * 0.3);
+  g.closePath(); g.fill();
 }

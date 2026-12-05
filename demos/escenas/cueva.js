@@ -23,6 +23,7 @@ const SCENE = {
   tickOutside,
   tickInside,
   drawWorld,
+  sleep: { label: "Modo fogata (para dormir)", paint: paintFlame },
 };
 
 /* ---------- geometry: the cave mouth, the outside ground, depth ---------- */
@@ -471,112 +472,34 @@ function drawWorld(g, t) {
   g.fillStyle = gl; g.fillRect(GRAM_X - 120, GRAM_Y - 260, 380, 360);
 }
 
-/* ---------- fire mode: the phone as warm firelight for falling asleep (R-0061 AC5) ---------- */
-/* Every pixel is amber: r = L, g ≤ 0.55·L, b = 0 (no blue at all, so 8-bit rounding cannot add any), dim, slow flicker
-   that follows fireLevel. Low warm light at night suppresses melatonin less than blue-rich light
-   (Brainard et al. 2001; Gooley et al. 2011): a comfort feature, not a treatment. */
-const fire = { on: false, bright: 0.35, endAt: 0, fadeLen: 0, lock: null, uiUntil: 0, ended: false };
-const fireEl = document.createElement("div"), fireCv = document.createElement("canvas"), fireUi = document.createElement("div");
-fireEl.className = "fogata"; fireEl.hidden = true; fireEl.setAttribute("role", "dialog"); fireEl.setAttribute("aria-label", "Modo fogata");
-fireUi.className = "fogata-ui";
-fireUi.innerHTML = `<div class="irow"><label for="fBright">Brillo</label><input id="fBright" type="range" min="0.05" max="0.6" step="0.01" value="0.35"></div>
-  <div class="irow"><label for="fTimer">Apagar en</label><select id="fTimer"><option value="0">Nunca</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1 hora</option><option value="90">1 h 30</option></select></div>
-  <button class="ctl" id="fExit" type="button">Salir de la fogata</button><p class="note" id="fInfo">Toca la pantalla para ver estos controles.</p>`;
-fireEl.append(fireCv, fireUi); document.body.append(fireEl);
-const fireStyle = document.createElement("style");
-fireStyle.textContent = `.fogata { position: fixed; inset: 0; z-index: 1000; background: #000; }
-.fogata[hidden] { display: none !important; }
-.fogata canvas { width: 100%; height: 100%; display: block; }
-.fogata-ui { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 360px); padding: 14px 16px; background: rgba(22, 10, 0, 0.85); border: 1px solid #3c2200; color: #d98a10; display: grid; gap: 10px; transition: opacity 0.6s; accent-color: #b86a00; }
-.fogata-ui .irow { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; }
-/* The controls stay amber too: no blue in any colour. */
-.fogata-ui label, .fogata-ui .note { color: #c27a0c; }
-.fogata-ui select, .fogata-ui button { color: #d98a10; background: #1a0b00; border-color: #3c2200; }
-.fogata-ui.hide { opacity: 0; pointer-events: none; }`;
-document.head.append(fireStyle);
-const fireBtn = document.createElement("button");
-fireBtn.className = "ctl"; fireBtn.type = "button"; fireBtn.textContent = "Modo fogata (para dormir)";
-$("pause").insertAdjacentElement("afterend", fireBtn);
-const fireG = fireCv.getContext("2d");
-async function openFire() {
-  if (!running) await enter();
-  fire.on = true; fire.ended = false; fireEl.hidden = false; fire.uiUntil = performance.now() + 4000;
-  setTimer(+$("fTimer").value);
-  try { if (fireEl.requestFullscreen) await fireEl.requestFullscreen(); } catch { /* iOS: the fixed overlay already fills the viewport */ }
-  await keepAwake();
-  requestAnimationFrame(fireFrame);
-}
-async function keepAwake() {
-  try { if ("wakeLock" in navigator && !fire.lock && document.visibilityState === "visible") { fire.lock = await navigator.wakeLock.request("screen"); fire.lock.addEventListener("release", () => { fire.lock = null; }); } } catch { fire.lock = null; }
-}
-document.addEventListener("visibilitychange", () => { if (fire.on && !fire.ended) keepAwake(); });
-function releaseAwake() { if (fire.lock) { fire.lock.release().catch(() => {}); fire.lock = null; } }
-function closeFire() {
-  fire.on = false; fireEl.hidden = true; releaseAwake();
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  if (ctx && running) master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.5);
-}
-function setTimer(min, nowMs = performance.now()) {
-  fire.endAt = min > 0 ? nowMs + min * 60000 : 0;
-  fire.fadeLen = Math.min(10 * 60000, (min * 60000) / 2);
-  if (ctx && running) master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.5);
-}
-/* 1 until the fade starts, then a cosine to 0 at the end. */
-function timerFactor(nowMs) {
-  if (!fire.endAt) return 1;
-  const left = fire.endAt - nowMs;
-  if (left <= 0) return 0;
-  return left >= fire.fadeLen ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * left / fire.fadeLen);
-}
-let lastFade = 0;
-function fireFrame() { if (!fire.on) return; drawFire(performance.now()); requestAnimationFrame(fireFrame); }
-function drawFire(nowMs) {
-  const f = timerFactor(nowMs);
-  if (ctx && running && nowMs - lastFade > 400) { lastFade = nowMs; master.gain.setTargetAtTime(MASTER * f, ctx.currentTime, 0.4); }
-  if (f === 0 && !fire.ended) { fire.ended = true; releaseAwake(); if (running) $("pause").click(); }
-  const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(fireEl.clientWidth * dpr), h = Math.round(fireEl.clientHeight * dpr);
-  if (fireCv.width !== w || fireCv.height !== h) { fireCv.width = w; fireCv.height = h; }
-  const t = ctx ? ctx.currentTime : nowMs / 1000, L = fireLevel(t) * fire.bright * f;
-  /* Warm colours only: amber(k, warm) is (r, warm·r, 0). */
-  const amber = (k, warm, a = 1) => `rgba(${Math.round(255 * k)},${Math.round(255 * k * warm)},0,${a})`;
-  fireG.fillStyle = "#000"; fireG.fillRect(0, 0, w, h);
+/* ---------- sleep mode (engine, SPEC-0062): the cave paints its flame ---------- */
+/* The flame flickers with fireLevel, the same signal as the crackle, smoothed under 1 Hz: no strobing. */
+function paintFlame(g, w, h, t, level, amber) {
+  const L = fireLevel(t) * level;
   /* Sized on the short side, so a phone held upright gets the same fire as a wide screen. */
   const m = Math.min(w, h), cx = w * 0.5 + m * 0.02 * Math.sin(t * 0.13), cy = h * 0.84, R = Math.max(w, h) * 0.95;
-  const glow = fireG.createRadialGradient(cx, cy, 0, cx, cy, R);
+  const glow = g.createRadialGradient(cx, cy, 0, cx, cy, R);
   glow.addColorStop(0, amber(L, 0.42)); glow.addColorStop(0.45, amber(L * 0.45, 0.36)); glow.addColorStop(1, amber(0, 0.3));
-  fireG.fillStyle = glow; fireG.fillRect(0, 0, w, h);
+  g.fillStyle = glow; g.fillRect(0, 0, w, h);
   /* A few soft flame tongues, slow: no strobing. */
   for (let i = 0; i < 5; i++) {
     const ph = t * (0.55 + i * 0.09) + i * 1.9, hgt = m * (0.45 + 0.1 * Math.sin(ph) + 0.05 * Math.sin(ph * 1.7)), bx = cx + (i - 2) * m * 0.11, sway = m * 0.02 * Math.sin(ph * 0.7);
-    const tg = fireG.createLinearGradient(bx, cy + m * 0.1, bx, cy - hgt);
+    const tg = g.createLinearGradient(bx, cy + m * 0.1, bx, cy - hgt);
     /* Fade to the same colour at alpha 0: canvas gradients interpolate unpremultiplied, so fading
        to transparent black would darken the flame's edges. */
     const core = Math.min(1, L * 1.8);
     tg.addColorStop(0, amber(core, 0.55, 0.9)); tg.addColorStop(1, amber(core, 0.45, 0));
-    fireG.fillStyle = tg; fireG.beginPath(); fireG.moveTo(bx - m * 0.08, cy + m * 0.1);
-    fireG.quadraticCurveTo(bx - m * 0.065 + sway, cy - hgt * 0.5, bx + sway * 1.5, cy - hgt); fireG.quadraticCurveTo(bx + m * 0.07 + sway, cy - hgt * 0.45, bx + m * 0.08, cy + m * 0.1);
-    fireG.closePath(); fireG.fill();
+    g.fillStyle = tg; g.beginPath(); g.moveTo(bx - m * 0.08, cy + m * 0.1);
+    g.quadraticCurveTo(bx - m * 0.065 + sway, cy - hgt * 0.5, bx + sway * 1.5, cy - hgt); g.quadraticCurveTo(bx + m * 0.07 + sway, cy - hgt * 0.45, bx + m * 0.08, cy + m * 0.1);
+    g.closePath(); g.fill();
   }
   /* The ember bed under the flames. */
-  const bed = fireG.createRadialGradient(cx, cy + m * 0.1, 0, cx, cy + m * 0.1, m * 0.42), ember = Math.min(1, L * 1.5);
+  const bed = g.createRadialGradient(cx, cy + m * 0.1, 0, cx, cy + m * 0.1, m * 0.42), ember = Math.min(1, L * 1.5);
   bed.addColorStop(0, amber(ember, 0.42, 0.95)); bed.addColorStop(1, amber(ember, 0.35, 0));
-  fireG.fillStyle = bed; fireG.fillRect(cx - m * 0.5, cy - m * 0.35, m, m * 0.9);
-  fireUi.classList.toggle("hide", nowMs > fire.uiUntil);
-  const left = fire.endAt ? Math.max(0, fire.endAt - nowMs) / 60000 : 0;
-  $("fInfo").textContent = fire.ended ? "Buenas noches. Toca para volver a encender." : fire.endAt ? `Se apaga en ${Math.ceil(left)} min. Toca la pantalla para ver estos controles.` : "Toca la pantalla para ver estos controles.";
+  g.fillStyle = bed; g.fillRect(cx - m * 0.5, cy - m * 0.35, m, m * 0.9);
 }
-fireBtn.addEventListener("click", openFire);
-fireEl.addEventListener("pointerdown", (e) => {
-  if (fireUi.contains(e.target) && !fireUi.classList.contains("hide")) return;
-  fire.uiUntil = performance.now() + 4000;
-  if (fire.ended) { fire.ended = false; setTimer(+$("fTimer").value); if (!running) $("pause").click(); keepAwake(); }
-});
-$("fBright").addEventListener("input", (e) => { fire.bright = +e.target.value; fire.uiUntil = performance.now() + 4000; });
-$("fTimer").addEventListener("change", (e) => { setTimer(+e.target.value); fire.uiUntil = performance.now() + 4000; });
-$("fExit").addEventListener("click", closeFire);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && fire.on) closeFire(); });
 
 /* Test hooks (SPEC-0061 §5), only with ?debug=1. */
 if (new URLSearchParams(location.search).get("debug") === "1") {
-  window.__scene = { animals, visual, log, fire, spawn: (k, o) => spawn(ctx.currentTime, k, o), setTimerSeconds: (s) => { fire.endAt = performance.now() + s * 1000; fire.fadeLen = s * 500; }, fireCanvas: fireCv, openFire, closeFire, storm: () => storm };
+  window.__scene = { animals, visual, log, spawn: (k, o) => spawn(ctx.currentTime, k, o), storm: () => storm };
 }
