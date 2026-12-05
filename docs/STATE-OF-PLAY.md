@@ -2,9 +2,10 @@
 
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
-> **Next action**: R-0056 (flute + plucked strings) is done; next is
-> R-0059 (horn, timpani), then R-0060 (piano). R-0057 is the study
-> loop for Akademos (#90).
+> **Next action**: Gustavo reviews R-0061 (the cave scene, shared scene
+> engine, fire mode) and answers its four open questions. Meanwhile the
+> engine extraction (trench only, no behaviour change) proceeds. R-0059
+> (horn, timpani) and R-0060 (piano) wait in the backlog.
 
 ## Where the project is
 
