@@ -132,7 +132,7 @@ the throat is reached, it is ignored.
   - the station clock ends +29 s ahead.
 - **AC6:**
   - Sleep mode: 0 pixels with blue (1009×768).
-  - `ESCENA=agujero grabar-video.sh 1` records the scene.
+  - `ESCENA=agujero grabar-video.sh 1` gives a 60 s 1080p MP4 (H.264/AAC); the curve sits under the radio, clear of the Fourier view.
   - With reduced motion, the sky stops turning and the wormhole stops
     wobbling.
   - A frame takes 1.7 ms median (M-series Mac, pane hidden).

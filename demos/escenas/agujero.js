@@ -281,10 +281,10 @@ function drawWorld(g, t) {
 
   /* Two clocks: proper time and the station's. */
   const onboard = 7 * 3600 + 23 * 60 + (t - (enterT || t)), station = 7 * 3600 + 23 * 60 + (stationTime(t) - (enterT || t));
-  clockFace(g, 175, 160, 62, onboard, "A BORDO", "#8a2a1e");
-  clockFace(g, 175, 370, 62, station, "ESTACIÓN", "#1e4a8a");
+  clockFace(g, 175, 150, 62, onboard, "A BORDO", "#8a2a1e");
+  clockFace(g, 175, 350, 62, station, "ESTACIÓN", "#1e4a8a");
   g.fillStyle = "rgba(232,190,120,0.8)"; g.font = "12px 'IBM Plex Mono', monospace"; g.textAlign = "center";
-  g.fillText(`${station - onboard >= 0 ? "+" : ""}${(station - onboard).toFixed(1)} s`, 175, 478); g.textAlign = "start";
+  g.fillText(`${station - onboard >= 0 ? "+" : ""}${(station - onboard).toFixed(1)} s`, 175, 458); g.textAlign = "start";
 
   /* The radio: a dial whose needle shows D, the echo delay, a speaker grille. */
   const rx = 950, ry = 120, c = chaos(), lit = c > 0.02 ? 0.55 + 0.45 * c : 0.12;
@@ -305,8 +305,9 @@ function drawWorld(g, t) {
   lg.addColorStop(0, "rgba(232,162,58,0.3)"); lg.addColorStop(1, "rgba(232,162,58,0)"); g.fillStyle = lg; g.fillRect(lx - 250, ly - 200, 500, 400);
   g.fillStyle = "#2a2117"; g.beginPath(); g.moveTo(lx - 26, ly); g.lineTo(lx + 26, ly); g.lineTo(lx + 11, ly - 24); g.lineTo(lx - 11, ly - 24); g.closePath(); g.fill();
   g.fillStyle = "rgba(255,214,140,0.9)"; g.fillRect(lx - 15, ly - 2, 30, 3);
-  /* The curve: D over the next minutes, with the present as a dot. */
-  const px0 = 300, py0 = 548, pw = 420, ph = 130, t0 = t - 180, t1 = t + 420;
+  /* The curve: D over the next minutes, with the present as a dot. Pinned under the radio, clear of the Fourier view
+     a recording lays over the bottom left. */
+  const px0 = 885, py0 = 345, pw = 285, ph = 125, t0 = t - 180, t1 = t + 420;
   g.fillStyle = "#cdbb92"; g.fillRect(px0, py0, pw, ph);
   g.strokeStyle = "rgba(60,45,30,0.35)"; g.lineWidth = 1; for (const k of [0, 0.5, 1]) { const y = py0 + ph - 20 - k * (ph - 44); g.beginPath(); g.moveTo(px0 + 34, y); g.lineTo(px0 + pw - 10, y); g.stroke(); }
   g.fillStyle = "#3b2f22"; g.font = "11px 'IBM Plex Mono', monospace"; g.fillText("1:1", px0 + 6, py0 + ph - 16); g.fillText("3:2", px0 + 6, py0 + 28);
