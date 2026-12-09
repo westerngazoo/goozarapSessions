@@ -2,11 +2,11 @@
 
 > **Last updated**: 2026-12-04
 > **On `main`**: R-0044 binaural beats (#84) is the latest merge.
-> **Next action**: R-0062 (the ship) is done; three scenes share the engine
-> in `demos/escenas/`. Candidates: the wormhole (R-0051's gravity curve),
-> and 3-D low-poly objects through motoreel (spike in
-> `~/code/lab/2026-12-motoreel-wasm`, needs an ADR). R-0059 (horn,
-> timpani) and R-0060 (piano) wait in the backlog.
+> **Next action**: R-0063 (the wormhole, R-0051's gravity curve) is in
+> review as Draft with four open questions; four scenes share the engine in
+> `demos/escenas/`. In parallel: 3-D low-poly objects through motoreel
+> (spike in `~/code/lab/2026-12-motoreel-wasm`, ADR and R-0064 in their own
+> branch). R-0059 (horn, timpani) and R-0060 (piano) wait in the backlog.
 
 ## Where the project is
 

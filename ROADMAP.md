@@ -162,7 +162,7 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0048 | Occlusion and distance: material low-pass, room reverb, distance attenuation and delay | SPEC-0048 | Backlog |
 | R-0049 | Procedural sound kit: fire, drips, rain, wind, thunder, distant explosions, creature roar | SPEC-0049 | Backlog |
 | R-0050 | Procedural visuals + MP4 export, synced to the scene timeline (after a render-time spike) | SPEC-0050 | Backlog |
-| R-0051 | Gravity/time curve: one curve warps pitch, tempo, echo and video — first scene: entering a wormhole | SPEC-0051 | Backlog |
+| R-0051 | Gravity/time curve: one curve warps pitch, tempo, echo and video — first scene: entering a wormhole (realized in the browser by R-0063; an offline render stays here) | SPEC-0051 | Backlog |
 | R-0052 | Symphonic music inside the world: orchestral music synthesized from public-domain scores **or our own original compositions**, played *diegetically* (a gramophone in the trench, a radio in the cave) through a speaker/room model, ducking under outside events | SPEC-0052 | Backlog |
 | R-0053 | Blues symphony: an original orchestral piece on a 7-limit blues ratio set (1:1 7:6 4:3 7:5 3:2 7:4 2:1) in a "Mozart meets Hendrix" style — sonata form and Alberti bass, ratio bends and distortion, cadences that land on 7:4. First scene: *Viajando por el espacio, estudiando con el clon maligno de Mozart y Hendrix* (a homage, not attributed to them) | SPEC-0053 | Backlog |
 | R-0054 | Physical-model instruments: bowed string (violin, cello, contrabass) and clarinet as digital waveguides with bow and reed exciters, legato phrases with glides and vibrato, in tune to ±3 cents ([ADR-004](docs/adr/ADR-004-physical-modelling.md)) | SPEC-0054 | Done |
@@ -172,6 +172,7 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0060 | Physical-model piano (felt hammer, unison strings, soundboard) | — | Backlog |
 | R-0061 | The cave: a second refuge scene in the browser (fire, storm, dinosaur silhouettes, light-then-sound) on a scene engine shared with the trench, plus a warm "fire mode" for falling asleep | SPEC-0061 | Done |
 | R-0062 | The ship: a third refuge scene among nebulae (silent space, hull-borne sound, asteroid fields, warp with a Shepard–Risset climb), and sleep mode moved into the engine for every scene | SPEC-0062 | Done |
+| R-0063 | The wormhole: a fourth refuge scene where one gravity curve bends the station's radio (pitch, tempo, echo), the lensed starlight and its clock, while the gramophone keeps proper time | SPEC-0063 | In progress |
 
 **Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),
 R-0038 (ratio pitch shift, for time dilation), R-0039 (sampler, for user
