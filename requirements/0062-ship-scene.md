@@ -1,11 +1,11 @@
 # R-0062 — The ship: a third refuge scene, among nebulae
 
-- **Status:** Draft
+- **Status:** Done
 - **Milestone:** M10 — Refuge scenes
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-05
 - **Depends on:** R-0061 (shared scene engine, fire mode)
-- **Realized by:** SPEC-0062 (Draft)
+- **Realized by:** SPEC-0062 (Accepted)
 - **Verified by:** the browser checks below, a video recording, and the owner's verdict
 
 ## 1. Statement
@@ -85,29 +85,16 @@ no sound at all.
 
 ## 5. Open questions
 
-Recommendations in **bold**; settled when the owner reviews this PR.
-
-1. **Who is aboard.** **The same time traveller.** Their gramophone is
-   bolted to the console, so the three scenes share one character and
-   one music chain.
-2. **Sound outside.** **Silent space, as physics says.** Only hull
-   contacts, the engine and thrusters are heard. The alternative is
-   cinematic sound for passing asteroids, labelled as licence.
-3. **What happens.**
-   - **Asteroid fields in waves.**
-   - **Comets and a ringed planet now and then.**
-   - **A warp jump every 10–20 minutes, plus a "Saltar" button.**
-4. **Sleep mode.** **Move the cave's fire mode into the engine, so every
-   scene has one.** The ship's light is an amber cabin lamp that
-   breathes slowly, 6 times a minute, a pace often used for relaxed
-   breathing. This is a comfort feature, not a treatment.
+None. The four questions were settled on the recommendations (decision log).
 
 ## 6. Decision log
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
 | 2026-12-05 | **The ship is the next scene** | Owner: "Nave espacial". |
+| 2026-12-09 | **The same traveller aboard; silent space; asteroid fields, comets, a planet and warp; sleep mode in every scene** | Owner accepted the four recommendations after trying the ship: "Sí, acepta y mergea". |
 
 ## Changelog
 
 - 2026-12-05 — created as Draft with four open questions.
+- 2026-12-09 — Accepted on the recommendations and Done with the ship (#99).

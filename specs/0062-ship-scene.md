@@ -1,6 +1,6 @@
 # SPEC-0062 — The ship scene, and sleep mode in the engine
 
-- **Status:** Draft. Written on the recommended answers to R-0062 §5.
+- **Status:** Accepted
 - **Realizes:** R-0062
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-05

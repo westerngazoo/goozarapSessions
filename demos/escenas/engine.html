@@ -943,11 +943,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
     if (running) {
       $("hudMusic").textContent = `${SCENE.labels.hudMusic} · ${lastNote || "—"}`;
       $("chordInfo").textContent = lastChord || "Acorde 4:5:6:7 (séptima armónica)";
-      const pending = log.find((e) => e.tAud > t);
+      const pending = log.find((e) => !e.silent && e.tAud > t);
       $("hudOut").textContent = pending ? `${pending.kind} a ${(pending.d / 1000).toFixed(1)} km · llega en ${(pending.tAud - t).toFixed(1)} s` : SCENE.labels.quiet;
       $("log").innerHTML = log.map((e) => {
         const left = e.tAud - t;
-        return `<li class="${left <= 0 ? "arrived" : ""}"><span>${e.kind} · ${(e.d / 1000).toFixed(2)} km</span><span>${left > 0 ? "llega en " + left.toFixed(1) + " s" : "llegó"}</span></li>`;
+        return `<li class="${left <= 0 ? "arrived" : ""}"><span>${e.kind} · ${(e.d / 1000).toFixed(2)} km</span><span>${e.silent ? "en silencio" : left > 0 ? "llega en " + left.toFixed(1) + " s" : "llegó"}</span></li>`; /* silent: seen, never heard (vacuum) */
       }).join("");
     }
   }
