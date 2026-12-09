@@ -5,7 +5,7 @@
 #   minutes     length of the video (default 60; use 1 for a test)
 #   output-dir  where the file lands (default ~/Movies/goozarap)
 # Scene settings come from the environment (all optional):
-#   ESCENA=trinchera|cueva (default trinchera)
+#   ESCENA=trinchera|cueva|nave|agujero (default trinchera)
 #   PRESET=orquesta|camara|sueno|espacio|chip  CAOS=0..1  MURO=0..1 (PARAPETO also works)  RUIDO=off|white|pink|brown  NIVELRUIDO=0..1
 #   ORQ=1 (melody changes instrument)  FOURIER=0 (hide the Fourier view)
 #
