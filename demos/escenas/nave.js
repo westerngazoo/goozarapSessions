@@ -70,6 +70,33 @@ function respawn(s) { s.x = (nr() - 0.5) * 9; s.y = (nr() - 0.5) * 5; s.z = 1; }
 let nextAst = 0, nextPing = 0, nextField = 0, nextComet = 0, nextPlanet = 0, nextWarp = 0, nextBeep = 0, lastTick = 0;
 let field = false, engineGain, warp = null, pings = 0, lastFrame = 0;
 const asteroids = [], comets = [], planets = [], ticksDue = [];
+const DEBUG = new URLSearchParams(location.search).get("debug") === "1";
+
+/* ---------- 3-D rocks: motoreel compiled to WebAssembly (R-0064 / SPEC-0064, ADR-005) ----------
+   The scene keeps owning where every asteroid is; the module turns posed rocks into ordered, shaded polygons in
+   canvas pixels. Until it starts, if it fails, or with ?flat=1, the asteroids are drawn flat as before. */
+const FACETS_B64 = "__GOOZ_FACETS_B64__";
+const FACET_SLOTS = 64, FACET_STRIDE = 8;      /* per slot: X, Y, z, qw, qx, qy, qz, fade */
+const fr = rng(64);                            /* rock seeds and spin axes: the scene's rand() sequence is untouched */
+const freeSlots = [], facetMs = [];
+let facets = null, facetsState = "flat";
+(async () => {
+  try {
+    if (FACETS_B64.startsWith("__") || new URLSearchParams(location.search).get("flat") === "1" || !window.WebAssembly) return;
+    const bytes = Uint8Array.from(atob(FACETS_B64), (c) => c.charCodeAt(0));
+    const x = (await WebAssembly.instantiate(bytes, {})).instance.exports, rc = x.gf_init(FACET_SLOTS, CX, CY, FOCAL * 1.3);
+    if (rc !== 0) throw new Error(`gf_init ${rc}`);
+    for (let i = FACET_SLOTS - 1; i >= 0; i--) freeSlots.push(i);
+    facets = x; facetsState = "3d";
+  } catch (e) { facetsState = `error: ${e.message}`; }
+})();
+function takeSlot(a) {
+  a.slot = -1;
+  if (!facets || !freeSlots.length) return;
+  const slot = freeSlots.pop();
+  if (facets.gf_spawn(slot, a.seed, a.R) === 0) a.slot = slot; else freeSlots.push(slot);
+}
+function releaseSlot(a) { if (facets && a.slot >= 0) { facets.gf_clear(a.slot); freeSlots.push(a.slot); a.slot = -1; } }
 
 /* ---------- beds: life support, air, engine ---------- */
 function buildWorld() {
@@ -150,7 +177,11 @@ function astZ(a, t) { return a.z0 - a.v * (t - a.t0); }
 function spawnAsteroid(now, close) {
   const side = rand() < 0.5 ? -1 : 1, X = close ? side * (0.8 + rand() * 1.4) : side * (1.5 + rand() * 6), Y = (rand() - 0.5) * (close ? 2 : 6);
   const n = 8 + Math.floor(rand() * 5), shape = Array.from({ length: n }, () => 0.7 + rand() * 0.35);
-  asteroids.push({ t0: now, z0: 32, v: 1.4 + rand() * 2.4, X, Y, R: 0.35 + rand() * 1.3, spin: (rand() - 0.5) * 1.2, rot: rand() * 6, shape, passed: false });
+  const a = { t0: now, z0: 32, v: 1.4 + rand() * 2.4, X, Y, R: 0.35 + rand() * 1.3, spin: (rand() - 0.5) * 1.2, rot: rand() * 6, shape, passed: false };
+  const u = fr() * 2 - 1, th = fr() * Math.PI * 2, q = Math.sqrt(1 - u * u);
+  a.seed = Math.floor(fr() * 4294967296); a.axis = [q * Math.cos(th), q * Math.sin(th), u];
+  takeSlot(a);
+  asteroids.push(a);
 }
 function tickOutside(now, c) {
   const dt = Math.min(1, now - lastTick); lastTick = now;
@@ -171,7 +202,7 @@ function tickOutside(now, c) {
       } else pushLog({ kind: "asteroide", d, tAud: now, silent: true });
     }
   }
-  for (let i = asteroids.length - 1; i >= 0; i--) if (astZ(asteroids[i], now) < 0.4) asteroids.splice(i, 1);
+  for (let i = asteroids.length - 1; i >= 0; i--) if (astZ(asteroids[i], now) < 0.4) { releaseSlot(asteroids[i]); asteroids.splice(i, 1); }
   if (now >= nextComet) {
     const fromLeft = rand() < 0.5;
     comets.push({ t0: now, life: 40 + rand() * 30, x0: fromLeft ? 120 : 1160, y0: 90 + rand() * 120, vx: (fromLeft ? 1 : -1) * (14 + rand() * 10), vy: 2 + rand() * 4 });
@@ -216,6 +247,31 @@ function drawAsteroid(g, a, t) {
   g.fillStyle = "rgba(0,0,0,0.35)"; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + Math.cos(rot * 0.7 + i * 2.1) * rr * 0.4, py + Math.sin(rot * 0.7 + i * 2.1) * rr * 0.4, rr * 0.18, 0, Math.PI * 2); g.fill(); }
   g.restore();
 }
+/* The slotted asteroids in 3-D: write their poses (rotation = angle rot + spin·t about their axis; fade as the flat
+   drawing's, 0 below its 0.6 px cut), render, then fill each polygon and stroke it 1 px in its own colour, which hides
+   the hairline two antialiased fills leave (motoreel's «Facetas»). */
+function drawFacets(g, t) {
+  const t0 = DEBUG ? performance.now() : 0, mem = facets.memory.buffer;
+  const P = new Float64Array(mem, facets.gf_poses(), FACET_SLOTS * FACET_STRIDE);
+  for (const a of asteroids) {
+    if (a.slot < 0) continue;
+    const z = astZ(a, t), rr = (a.R / z) * FOCAL * 1.3, ang = a.rot + a.spin * (t - a.t0), s = Math.sin(ang / 2), o = a.slot * FACET_STRIDE;
+    P[o] = a.X; P[o + 1] = a.Y; P[o + 2] = z; P[o + 3] = Math.cos(ang / 2); P[o + 4] = s * a.axis[0]; P[o + 5] = s * a.axis[1]; P[o + 6] = s * a.axis[2];
+    P[o + 7] = z <= 0.4 || rr < 0.6 ? 0 : Math.min(1, (32 - z) / 6);
+  }
+  if (facets.gf_render() > 0) {
+    const B = new Float32Array(facets.memory.buffer, facets.gf_polygons(), facets.gf_polygons_len());
+    g.save(); g.lineWidth = 1; g.lineJoin = "round";
+    for (let i = 0; i < B.length; i += 5 + 2 * B[i]) {
+      const k = B[i], col = `rgb(${B[i + 1]},${B[i + 2]},${B[i + 3]})`;
+      g.globalAlpha = B[i + 4]; g.fillStyle = col; g.strokeStyle = col;
+      g.beginPath(); g.moveTo(B[i + 5], B[i + 6]); for (let j = 1; j < k; j++) g.lineTo(B[i + 5 + 2 * j], B[i + 6 + 2 * j]); g.closePath();
+      g.fill(); g.stroke();
+    }
+    g.restore();
+  }
+  if (DEBUG) { facetMs.push(performance.now() - t0); if (facetMs.length > 600) facetMs.shift(); }
+}
 function drawPlanet(g, p, t) {
   const age = t - p.t0, x = p.x0 + p.vx * age, y = p.y0, r = p.r, a = Math.min(1, age / 8, (p.life - age) / 8);
   const cols = [[["#c9a77a", "#5b4a33"], "rgba(220,200,160,"], [["#8fb3c4", "#2c4450"], "rgba(190,215,225,"], [["#c48a7a", "#4a2a25"], "rgba(230,190,170,"]][p.hue];
@@ -258,7 +314,8 @@ function drawWorld(g, t) {
       g.strokeStyle = `rgba(230,235,255,${Math.min(1, b + 0.3)})`; g.lineWidth = 1 + wf; g.beginPath(); g.moveTo(qx, qy); g.lineTo(px, py); g.stroke();
     } else { g.fillStyle = `rgba(235,238,250,${b})`; const sz = 0.6 + (1 - s.z) * 1.8; g.fillRect(px, py, sz, sz); }
   }
-  for (const a of [...asteroids].sort((u, v) => astZ(v, t) - astZ(u, t))) drawAsteroid(g, a, t);
+  if (facets) drawFacets(g, t);
+  for (const a of asteroids.filter((a) => !(facets && a.slot >= 0)).sort((u, v) => astZ(v, t) - astZ(u, t))) drawAsteroid(g, a, t);
   /* Arrival flash. */
   if (warp) { const fa = t - (warp.t0 + warp.dur); if (fa > -0.2 && fa < 1.5) { g.fillStyle = `rgba(255,245,225,${Math.max(0, 0.75 * (1 - Math.abs(fa + 0.2) / 1.5))})`; g.fillRect(0, 0, W, H); } }
   g.restore();
@@ -316,9 +373,10 @@ function paintCabinLamp(g, w, h, t, level, amber) {
   g.fillStyle = orb; g.beginPath(); g.arc(cx, cy, m * 0.18, 0, Math.PI * 2); g.fill();
 }
 
-/* Test hooks (SPEC-0062 §3), only with ?debug=1. */
-if (new URLSearchParams(location.search).get("debug") === "1") {
+/* Test hooks (SPEC-0062 §3; SPEC-0064 §6: facets() is "3d", "flat" or the error, facetMs the last draw times), only with ?debug=1. */
+if (DEBUG) {
   window.__scene = {
+    facets: () => facetsState, facetMs,
     asteroids, comets, planets, log, warp: () => startWarp(ctx.currentTime), pings: () => pings, field: () => field,
     spawnAsteroid: (close) => spawnAsteroid(ctx.currentTime, close), spawnComet: () => { nextComet = 0; }, spawnPlanet: () => { nextPlanet = 0; }, setField: (on) => { field = on; },
   };

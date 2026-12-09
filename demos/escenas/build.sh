@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Builds the refuge scenes with the physical instruments inlined (R-0055 / SPEC-0055; SPEC-0061).
+# Builds the refuge scenes with the physical instruments inlined (R-0055 / SPEC-0055; SPEC-0061),
+# and the 3-D rocks in the scenes that ask for them (R-0064 / SPEC-0064).
 #
-# 1. compiles crates/gooz-physical-wasm for wasm32-unknown-unknown (release);
-# 2. checks the module's exports (when Node is installed) against the documented list;
+# 1. compiles crates/gooz-physical-wasm and crates/gooz-facets-wasm for wasm32-unknown-unknown (release);
+# 2. checks both modules' exports (when Node is installed) against the documented lists;
 # 3. for every scene file <name>.js next to engine.html, writes dist/<name>.html: the engine with
 #    the scene inserted inside its closure, the module (base64) and the AudioWorklet source inlined,
-#    so each page works from file:// and from a published link, with no fetch.
+#    so each page works from file:// and from a published link, with no fetch. A scene that contains
+#    the "__GOOZ_FACETS_B64__" marker gets the 3-D module there; other scenes are written as before.
 #
 # Usage: demos/escenas/build.sh   →   demos/escenas/dist/<scene>.html
 set -euo pipefail
@@ -14,17 +16,22 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 WASM="$ROOT/target/wasm32-unknown-unknown/release/gooz_physical_wasm.wasm"
 WORKLET="$ROOT/crates/gooz-physical-wasm/js/worklet.js"
+FACETS="$ROOT/target/wasm32-unknown-unknown/release/gooz_facets_wasm.wasm"
 
-(cd "$ROOT" && cargo build -q -p gooz-physical-wasm --release --target wasm32-unknown-unknown)
+(cd "$ROOT" && cargo build -q -p gooz-physical-wasm -p gooz-facets-wasm --release --target wasm32-unknown-unknown)
 
 if command -v node >/dev/null 2>&1; then
   node -e '
     const fs = require("fs");
-    const names = WebAssembly.Module.exports(new WebAssembly.Module(fs.readFileSync(process.argv[1]))).map((e) => e.name);
-    const allowed = ["memory", "gp_init", "gp_add_voice", "gp_schedule", "gp_render", "gp_output", "gp_now", "__data_end", "__heap_base"];
-    const extra = names.filter((n) => !allowed.includes(n)), missing = allowed.slice(0, 7).filter((n) => !names.includes(n));
-    if (extra.length || missing.length) { console.error("unexpected exports", { extra, missing }); process.exit(1); }
-  ' "$WASM"
+    const check = (file, required) => {
+      const names = WebAssembly.Module.exports(new WebAssembly.Module(fs.readFileSync(file))).map((e) => e.name);
+      const allowed = ["memory", ...required, "__data_end", "__heap_base"];
+      const extra = names.filter((n) => !allowed.includes(n)), missing = required.filter((n) => !names.includes(n));
+      if (extra.length || missing.length) { console.error("unexpected exports", file, { extra, missing }); process.exit(1); }
+    };
+    check(process.argv[1], ["gp_init", "gp_add_voice", "gp_schedule", "gp_render", "gp_output", "gp_now"]);
+    check(process.argv[2], ["gf_init", "gf_spawn", "gf_clear", "gf_poses", "gf_render", "gf_polygons", "gf_polygons_len"]);
+  ' "$WASM" "$FACETS"
 else
   echo "node not found: skipping the export check" >&2
 fi
@@ -32,14 +39,19 @@ fi
 mkdir -p "$HERE/dist"
 for SCENE in "$HERE"/*.js; do
   NAME="$(basename "$SCENE" .js)"
-  python3 - "$HERE/engine.html" "$SCENE" "$WASM" "$WORKLET" "$HERE/dist/$NAME.html" <<'PY'
+  python3 - "$HERE/engine.html" "$SCENE" "$WASM" "$WORKLET" "$HERE/dist/$NAME.html" "$FACETS" <<'PY'
 import base64, json, re, sys
-page, scene, wasm, worklet, out = sys.argv[1:]
+page, scene, wasm, worklet, out, facets = sys.argv[1:]
 html = open(page, encoding="utf-8").read()
 code = open(scene, encoding="utf-8").read()
 for marker in ('"__GOOZ_WASM_B64__"', '"__GOOZ_WORKLET_SRC__"', "/*__SCENE__*/", "__SCENE_TITLE__"):
     if html.count(marker) != 1:
         sys.exit(f"marker {marker} must appear exactly once in {page}")
+facets_marker = '"__GOOZ_FACETS_B64__"'
+if code.count(facets_marker) > 1:
+    sys.exit(f"marker {facets_marker} may appear at most once in {scene}")
+if facets_marker in code:
+    code = code.replace(facets_marker, json.dumps(base64.b64encode(open(facets, "rb").read()).decode()))
 name = re.search(r'^\s*name:\s*"([^"]+)"', code, re.M)
 if not name:
     sys.exit(f"{scene}: SCENE.name not found")
