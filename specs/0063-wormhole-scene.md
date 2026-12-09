@@ -1,6 +1,6 @@
 # SPEC-0063 — The wormhole scene: one gravity curve bends time
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Realizes:** R-0063 (and, in the browser, R-0051)
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-09
@@ -142,8 +142,9 @@ the throat is reached, it is ignored.
 | Date | Decision | Rationale |
 |------|----------|-----------|
 | 2026-12-09 | Points, not textures, for the skies | Lensing moves each point exactly; textures would need a per-pixel warp the 2-D canvas cannot do cheaply. |
-| 2026-12-09 | The radio carries the curve, not the gramophone | Proper time is the lesson (R-0063 Q1, pending the owner). |
+| 2026-12-09 | The radio carries the curve, not the gramophone | Proper time is the lesson (R-0063 Q1, accepted by the owner). |
 
 ## Changelog
 
 - 2026-12-09 — created as Draft with the implementation, for the owner to try.
+- 2026-12-09 — Accepted with R-0063 (#100).

@@ -1,12 +1,12 @@
 # R-0063 — The wormhole: a fourth refuge scene, where one gravity curve bends time
 
-- **Status:** Draft
+- **Status:** Done
 - **Milestone:** M10 — Refuge scenes
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-09
 - **Depends on:** R-0062 (scene engine with sleep mode)
 - **Realizes in the browser:** R-0051 (gravity/time curve), whose first scene is this one
-- **Realized by:** SPEC-0063 (Draft)
+- **Realized by:** SPEC-0063 (Accepted)
 - **Verified by:** the browser checks below, a video recording, and the owner's verdict
 
 ## 1. Statement
@@ -100,31 +100,16 @@ cannot:
 
 ## 5. Open questions
 
-- **Q1 — Does the curve bend the symphony too?**
-  - Recommendation: **no**. Your own music is proper time, so bending it
-    would teach the wrong lesson. The radio carries the curve instead.
-  - The alternative is a "licencia" switch that bends the gramophone
-    too, like in films.
-- **Q2 — How deep is the well?**
-  - Recommendation: a **peak at 3:2**, so the station's call sign lands
-    a just fifth above, in tune with the symphony.
-  - Alternatives: 7:4, which is more dramatic and dissonant, or 2:1, an
-    octave, where the radio overlaps the melody.
-- **Q3 — How often is there a trip?**
-  - Recommendation: **every 12–20 minutes**, quiet in between, so the
-    scene works for study and sleep.
-  - The alternative is a shorter cycle for videos.
-- **Q4 — The station's sound.**
-  - Recommendation: **soft pips and a four-note call sign on the blues
-    ratios**, with a slider that silences it (0 % = only the music and
-    the cabin).
+None. The four questions were settled on the recommendations (decision log).
 
 ## 6. Decision log
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
 | 2026-12-09 | **The wormhole is the next scene, and it realizes R-0051** | Owner: "Agujero de gusano". |
+| 2026-12-09 | **Q1 the radio carries the curve and the gramophone keeps proper time; Q2 a peak at 3:2; Q3 a trip every 12–20 minutes; Q4 soft pips and a four-note call sign, silenced at 0 %** | Owner accepted the four recommendations: "Sí, acepta y mergea". |
 
 ## Changelog
 
 - 2026-12-09 — created as Draft with four open questions; implemented on the recommendations for the owner to try.
+- 2026-12-09 — Accepted on the recommendations and Done with the wormhole (#100).
