@@ -145,6 +145,7 @@ The codes are:
 | −4 | `BAD_VIEW` |
 | −5 | `NO_SUCH_SLOT` |
 | −6 | `BAD_RADIUS` |
+| −7 | `INTERNAL`: a built-in constant (the light, the reference rock, the finish) failed validation; it cannot happen, and the tests show it does not |
 
 `BAD_RADIUS` means the radius is not finite or not in `(0, 1000]`. No
 export takes a pointer from JavaScript, so there is no `unsafe` beyond
@@ -160,9 +161,10 @@ export takes a pointer from JavaScript, so there is no `unsafe` beyond
      `gf_init(64, CX, CY, FOCAL·1.3)`.
    - Until that resolves, and if it fails, the flat drawing is used.
 2. **Spawn.**
-   - `spawnAsteroid` draws its random numbers exactly as today, then adds
-     a seed and a spin axis from the scene's own `rand`. The added draws
-     come last, so the flat path's sequence is unchanged up to them.
+   - `spawnAsteroid` draws its random numbers exactly as today. It then
+     takes a seed and a spin axis from a separate generator (`rng(64)`), so
+     the scene's `rand()` sequence is the one it was before. In 3-D or
+     flat, every asteroid spawns at the same time, place and speed.
    - When 3-D is ready, it takes a free slot and calls
      `gf_spawn(slot, seed, R)`.
    - The removal point (`z < 0.4`) calls `gf_clear` and frees the slot.
