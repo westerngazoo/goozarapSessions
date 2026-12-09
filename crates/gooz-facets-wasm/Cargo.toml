@@ -1,0 +1,19 @@
+[package]
+name = "gooz-facets-wasm"
+description = "WebAssembly bridge: motoreel's faceted 3-D rocks for the refuge scenes (R-0064, ADR-005)"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[lib]
+# cdylib: the .wasm module for the browser; rlib: host tests call the same functions.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# ADR-005 §2: by git rev, never by path. motoreel's kernel without its text
+# feature depends on garust alone; garust's rev MUST equal the one motoreel's
+# root manifest pins at this motoreel rev, so the graph holds one garust.
+# Bump both together, in their own PR.
+motoreel = { git = "https://github.com/westerngazoo/motoreel", rev = "ce1fe01f68138c935d06257939ee4a1ae777fc52", default-features = false }
+garust = { git = "https://github.com/westerngazoo/garust", rev = "5aae4a92b207bc2ceee1ae5bcdb8941076f6f224" }
