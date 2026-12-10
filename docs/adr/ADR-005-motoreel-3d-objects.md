@@ -1,8 +1,10 @@
 # ADR-005 · 3-D faceted objects in the refuge scenes, drawn by motoreel
 
-**Status**: proposed 2026-12-09. The owner asked for the draft ("y en
-paralelo motor reel 3d"). Acceptance is the owner's, on review of this
-ADR together with R-0064.
+**Status**: accepted 2026-12-10. Proposed 2026-12-09 at the owner's request
+("y en paralelo motor reel 3d"). The owner tried the 3-D ship and closed the
+ADR ("una de cada tres está bien, cierra el ADR"). The phone measurement
+(open question 1) was not reported; it stays a per-device limit to measure
+before any scene shows more than the ship's 1–4 rocks.
 
 ## Context
 
@@ -144,7 +146,7 @@ measured:
 
 ## Open questions
 
-1. **Phone budget.** The owner will run the spike's page on the phone with
+1. **Phone budget (not measured at acceptance).** The owner will run the spike's page on the phone with
    `?bench=1&ns=5,20,50,100`. That gives the per-device limit for objects on
    screen.
    - The ship shows 1–4 asteroids, so it is far below every desktop figure.

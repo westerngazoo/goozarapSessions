@@ -1,11 +1,11 @@
 # R-0065 — The ship's cabin, sleek: smooth panels and a music tablet
 
-- **Status:** Draft
+- **Status:** Done
 - **Milestone:** M10 — Refuge scenes
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-10
 - **Depends on:** R-0062 (the ship), R-0064 (3-D asteroids, same file)
-- **Realized by:** SPEC-0065 (Draft)
+- **Realized by:** SPEC-0065 (Accepted)
 - **Verified by:** the browser checks below and the owner's verdict
 
 ## 1. Statement
@@ -62,7 +62,7 @@ repository is public.
 
 ## 5. Open questions
 
-None yet; the owner's verdict after trying it decides Accepted.
+None.
 
 ## 6. Decision log
 
@@ -73,3 +73,4 @@ None yet; the owner's verdict after trying it decides Accepted.
 ## Changelog
 
 - 2026-12-10 — created as Draft.
+- 2026-12-10 — Done: merged with R-0064 (#102–#105) on the owner's "mergea".
