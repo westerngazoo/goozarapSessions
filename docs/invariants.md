@@ -76,7 +76,9 @@ Nyquist), tested by `gooz-dsp/tests/acceptance_r0057.rs`
 > Normal (non-dev) dependencies: `gooz-ratio` depends on no workspace
 > crate; `gooz-dsp`, `gooz-audio`, `gooz-spectral` and `gooz-physical`
 > only on `gooz-ratio`; `gooz-physical-wasm` only on `gooz-physical`
-> (a leaf: nothing depends on it); `gooz-synth` on `gooz-dsp` + `gooz-ratio`; only
+> (a leaf: nothing depends on it); `gooz-facets-wasm` only on the
+> external `motoreel` and `garust`, pinned by git revision (ADR-005; also a
+> leaf); `gooz-synth` on `gooz-dsp` + `gooz-ratio`; only
 > `gooz-lyrics` depends on `gooz-model`; no crate depends on
 > `gooz-session` or the app. No cycles. Dev-dependencies (tests,
 > examples) may point outward — e.g. `gooz-spectral`'s CLI example uses

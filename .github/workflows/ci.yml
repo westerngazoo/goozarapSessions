@@ -27,11 +27,11 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: test
         run: cargo test --workspace
-      # R-0055: the physical instruments must keep building for the browser.
-      - name: wasm bridge (wasm32-unknown-unknown, release)
+      # R-0055 and R-0064: the physical instruments and the 3-D rocks must keep building for the browser.
+      - name: wasm bridges (wasm32-unknown-unknown, release)
         run: |
           rustup target add wasm32-unknown-unknown
-          cargo build -p gooz-physical-wasm --release --target wasm32-unknown-unknown
+          cargo build -p gooz-physical-wasm -p gooz-facets-wasm --release --target wasm32-unknown-unknown
 
   # Guards the excluded Tauri desktop shell, which the workspace gate cannot see.
   # macOS uses the system WKWebView, so no extra system deps are needed.

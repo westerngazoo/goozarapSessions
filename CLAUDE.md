@@ -334,6 +334,7 @@ crates/gooz-synth     instruments: Karplus-Strong, drums, 808, sampler
 crates/gooz-spectral  Fourier synthesis: binaural beats (R-0044); partial banks, space next
 crates/gooz-physical  physical-model instruments: bowed string, clarinet (R-0054, ADR-004); flute, harp, nylon guitar (R-0056)
 crates/gooz-physical-wasm  WebAssembly bridge: live physical voices for an AudioWorklet (R-0055)
+crates/gooz-facets-wasm    WebAssembly bridge: motoreel's faceted 3-D rocks for the scenes (R-0064, ADR-005)
 crates/gooz-audio     real-time engine: cpal I/O, lock-free rings, ratio clock
 crates/gooz-dsp       analysis: FFT, pitch (YIN), onsets, quantize, shift
 crates/gooz-ratio     pure math core: frequency & beat ratios, Euclidean rhythms
