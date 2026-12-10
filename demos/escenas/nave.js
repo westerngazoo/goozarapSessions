@@ -5,12 +5,12 @@ const SCENE = {
   slug: "nave",
   name: "Nave entre nebulosas",
   title: "Nave, entre nebulosas",
-  subtitle: "Viajando por el espacio, estudiando con el clon maligno de Mozart y Hendrix. El viajero del tiempo atornilló su gramófono a la consola; afuera pasan asteroides, cometas y nebulosas, en silencio. Todo lo que oyes y ves se calcula en vivo: nada es una grabación.",
+  subtitle: "Viajando por el espacio, estudiando con el clon maligno de Mozart y Hendrix. El viajero del tiempo trae su sinfonía en una tableta, recargada en la consola; afuera pasan asteroides, cometas y nebulosas, en silencio. Todo lo que oyes y ves se calcula en vivo: nada es una grabación.",
   cardLine: "Sinfonía blues n.º 1 · todo el sonido se calcula en vivo",
-  aria: "Vista desde la cabina de una nave: consola, lámpara y gramófono adentro; por la ventana, una nebulosa, estrellas y asteroides que pasan",
+  aria: "Vista desde la cabina de una nave: consola, luz de cabina y una tableta con música adentro; por la ventana, una nebulosa, estrellas y asteroides que pasan",
   enterLabel: "Subir a la nave",
   labels: {
-    music: "Gramófono", chaos: "Tráfico espacial", wall: "Grosor del casco", hudMusic: "gramófono", quiet: "afuera · el vacío no suena",
+    music: "Tableta", chaos: "Tráfico espacial", wall: "Grosor del casco", hudMusic: "tableta", quiet: "afuera · el vacío no suena",
     outsideNote: "En el vacío no hay aire que lleve el sonido: los asteroides, los cometas y los planetas pasan en silencio. Solo oyes lo que toca la nave: el polvo y las piedritas que golpean el casco (que vibra con armónicos inarmónicos, como una placa de metal), los propulsores y el motor.",
   },
   defaults: { preset: "camara", chaos: 0.5, wall: 0.35 },
@@ -320,40 +320,121 @@ function drawWorld(g, t) {
   if (warp) { const fa = t - (warp.t0 + warp.dur); if (fa > -0.2 && fa < 1.5) { g.fillStyle = `rgba(255,245,225,${Math.max(0, 0.75 * (1 - Math.abs(fa + 0.2) / 1.5))})`; g.fillRect(0, 0, W, H); } }
   g.restore();
 
-  /* The cabin around the window. */
+  const c0 = DEBUG ? performance.now() : 0;
+  drawCabin(g, t, win);
+  drawTablet(g, t);
+  if (DEBUG) { cabinMs.push(performance.now() - c0); if (cabinMs.length > 600) cabinMs.shift(); }
+}
+
+/* ---------- the cabin (R-0065 / SPEC-0065): smooth dark panels, strip lights, a sloping console ---------- */
+const PANEL = ["rgba(232,162,58,", "rgba(180,140,216,", "rgba(143,184,222,", "rgba(216,140,140,"];  /* amber, lilac, pale blue, rose */
+let cabinMs = [];                                    /* last 600 cabin + tablet draw times, ms (debug) */
+function drawCabin(g, t, win) {
   const cabin = new Path2D(); cabin.rect(-20, -20, W + 40, H + 40); windowPath(cabin);
-  const cg = g.createLinearGradient(0, 0, 0, H); cg.addColorStop(0, "#12161a"); cg.addColorStop(1, "#0a0c0e");
+  const cg = g.createLinearGradient(0, 0, 0, H); cg.addColorStop(0, "#0d1117"); cg.addColorStop(1, "#07090c");
   g.fillStyle = cg; g.fill(cabin, "evenodd");
-  g.strokeStyle = "#2a3036"; g.lineWidth = 14; g.lineJoin = "round"; g.stroke(win);
-  g.strokeStyle = "#060708"; g.lineWidth = 4; g.stroke(win);
-  g.fillStyle = "#161b20"; for (const x of [40, 1240]) g.fillRect(x - 10, 0, 20, H);
-  /* Console. */
-  g.fillStyle = "#1a1f24"; g.beginPath(); g.moveTo(0, 520); g.lineTo(W, 520); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
-  g.fillStyle = "#232a30"; g.fillRect(0, 512, W, 10);
+  const strip = 0.92 + 0.08 * Math.sin(2 * Math.PI * 0.05 * t);
+  /* Side pillars: rounded panels, each with a vertical strip light. */
+  for (const [x0, x1] of [[8, 70], [1210, 1272]]) {
+    const pg = g.createLinearGradient(x0, 0, x1, 0); pg.addColorStop(0, "#121820"); pg.addColorStop(0.5, "#1a212b"); pg.addColorStop(1, "#11161d");
+    g.fillStyle = pg; g.beginPath(); g.roundRect(x0, 70, x1 - x0, 400, 18); g.fill();
+    g.strokeStyle = "rgba(150,190,230,0.12)"; g.lineWidth = 1.5; g.stroke();
+    const sx = (x0 + x1) / 2, sl = g.createLinearGradient(sx - 8, 0, sx + 8, 0);
+    sl.addColorStop(0, "rgba(150,190,230,0)"); sl.addColorStop(0.5, `rgba(170,205,240,${0.5 * strip})`); sl.addColorStop(1, "rgba(150,190,230,0)");
+    g.fillStyle = sl; g.beginPath(); g.roundRect(sx - 8, 110, 16, 320, 8); g.fill();
+    g.fillStyle = `rgba(220,235,250,${0.55 * strip})`; g.beginPath(); g.roundRect(sx - 1.5, 120, 3, 300, 1.5); g.fill();
+  }
+  /* Window: a smooth bevel with a faint light line outside it. */
+  g.lineJoin = "round";
+  g.strokeStyle = `rgba(150,190,230,${0.16 * strip})`; g.lineWidth = 24; g.stroke(win);
+  g.strokeStyle = "#1b222b"; g.lineWidth = 16; g.stroke(win);
+  g.strokeStyle = "#3a4552"; g.lineWidth = 2; g.stroke(win);
+  /* Ceiling light: warm, breathing like the old lamp; it lights the cabin, not the view. */
+  const breathe = 0.9 + 0.1 * Math.sin(t * 0.6);
+  g.save(); g.clip(cabin, "evenodd");
+  const cl = g.createRadialGradient(640, 10, 10, 640, 10, 560); cl.addColorStop(0, `rgba(232,162,58,${0.22 * breathe})`); cl.addColorStop(1, "rgba(232,162,58,0)");
+  g.fillStyle = cl; g.fillRect(0, 0, W, H); g.restore();
+  g.fillStyle = `rgba(255,214,140,${0.85 * breathe})`; g.beginPath(); g.roundRect(560, 22, 160, 6, 3); g.fill();
+  /* Console: a rounded lip with a light line, then the sloping surface. */
+  const lip = g.createLinearGradient(0, 494, 0, 516); lip.addColorStop(0, "#2a333e"); lip.addColorStop(1, "#141a21");
+  g.fillStyle = lip; g.beginPath(); g.roundRect(-10, 494, W + 20, 22, 11); g.fill();
+  g.fillStyle = `rgba(170,205,240,${0.35 * strip})`; g.fillRect(0, 515, W, 2);
+  const sf = g.createLinearGradient(0, 517, 0, H); sf.addColorStop(0, "#1a2029"); sf.addColorStop(1, "#0b0e13");
+  g.fillStyle = sf; g.beginPath(); g.moveTo(0, 517); g.lineTo(W, 517); g.lineTo(W, H + 10); g.lineTo(0, H + 10); g.closePath(); g.fill();
+  /* Left bank of touch panels: colour bands of rounded keys; a few blink slowly. */
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const i = r * 4 + c, wide = (r + c) % 3 === 0, x = 46 + c * 52, y = 548 + r * 34, on = Math.sin(t * (0.3 + i * 0.11) + i * 2.3) > -0.4;
+    g.fillStyle = PANEL[(r + (c > 1 ? 1 : 0)) % 4] + (on ? 0.62 : 0.22) + ")"; g.beginPath(); g.roundRect(x, y, wide ? 46 : 40, 24, 12); g.fill();
+  }
+  display(g, 278, 540, 164, 144);
   /* Radar: a sweep and the asteroids as blips. */
-  const rx = 330, ry = 612, rr = 62, sweep = (t * 1.3) % (Math.PI * 2);
-  g.fillStyle = "#06100d"; g.beginPath(); g.arc(rx, ry, rr, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = "rgba(120,200,170,0.25)"; g.lineWidth = 1; for (const k of [0.33, 0.66, 1]) { g.beginPath(); g.arc(rx, ry, rr * k, 0, Math.PI * 2); g.stroke(); }
+  const rx = 360, ry = 612, rr = 60, sweep = (t * 1.3) % (Math.PI * 2);
+  g.strokeStyle = "rgba(120,200,170,0.22)"; g.lineWidth = 1; for (const k of [0.33, 0.66, 1]) { g.beginPath(); g.arc(rx, ry, rr * k, 0, Math.PI * 2); g.stroke(); }
   const sg2 = g.createRadialGradient(rx, ry, 0, rx, ry, rr); sg2.addColorStop(0, "rgba(120,220,180,0.35)"); sg2.addColorStop(1, "rgba(120,220,180,0)");
   g.fillStyle = sg2; g.beginPath(); g.moveTo(rx, ry); g.arc(rx, ry, rr, sweep - 0.5, sweep); g.closePath(); g.fill();
   for (const a of asteroids) { const z = astZ(a, t), bx = rx + (a.X / 8) * rr, by = ry - (z / 32) * rr; if (Math.hypot(bx - rx, by - ry) < rr) { g.fillStyle = "rgba(150,240,200,0.8)"; g.fillRect(bx - 1, by - 1, 3, 3); } }
-  /* A screen with the hull's ring: the six partials of the last pings, as bars. */
-  g.fillStyle = "#0a0e10"; g.fillRect(470, 570, 200, 80);
-  for (let k = 1; k <= 6; k++) { const h = 8 + 50 * Math.abs(Math.sin(t * (0.7 + k * 0.13) + k)) / Math.pow(k, 0.6); g.fillStyle = "rgba(232,162,58,0.55)"; g.fillRect(470 + 18 + (k - 1) * 30, 640 - h, 14, h); }
-  g.fillStyle = "rgba(232,162,58,0.7)"; g.font = "11px 'IBM Plex Mono', monospace"; g.fillText("casco f₀ 310 Hz · B 0.012", 476, 584);
-  /* Status lights. */
-  for (let i = 0; i < 14; i++) { const on = Math.sin(t * (0.4 + i * 0.17) + i * 3) > 0.2; g.fillStyle = on ? (i % 5 === 0 ? "rgba(224,70,58,0.85)" : "rgba(232,162,58,0.8)") : "#2a2f33"; g.fillRect(720 + i * 14, 560 + (i % 2) * 14, 7, 5); }
-  /* The desk lamp: a warm cone on the console. */
-  const lx = 150, ly = 540, breathe = 0.9 + 0.1 * Math.sin(t * 0.6);
-  const lgw = g.createRadialGradient(lx, ly + 60, 5, lx, ly + 60, 260); lgw.addColorStop(0, `rgba(232,162,58,${0.32 * breathe})`); lgw.addColorStop(1, "rgba(232,162,58,0)");
-  g.fillStyle = lgw; g.fillRect(lx - 270, ly - 220, 540, 420);
-  g.fillStyle = "#2a2117"; g.beginPath(); g.moveTo(lx - 28, ly); g.lineTo(lx + 28, ly); g.lineTo(lx + 12, ly - 26); g.lineTo(lx - 12, ly - 26); g.closePath(); g.fill();
-  g.fillStyle = `rgba(255,214,140,${0.9 * breathe})`; g.fillRect(lx - 16, ly - 2, 32, 3);
-  drawGramophone(g, 1010, 650, t);
-  /* Bolts that hold the gramophone to the console. */
-  g.fillStyle = "#8a8f93"; for (const bx of [930, 1090]) { g.beginPath(); g.arc(bx, 712, 4, 0, Math.PI * 2); g.fill(); }
-  /* A faint reflection of the lamp on the window glass. */
-  g.save(); g.clip(win); const rf = g.createRadialGradient(260, 420, 10, 260, 420, 300); rf.addColorStop(0, "rgba(232,162,58,0.06)"); rf.addColorStop(1, "rgba(232,162,58,0)"); g.fillStyle = rf; g.fillRect(0, 0, W, H); g.restore();
+  /* The hull's ring: the six partials of the last pings, as bars. */
+  display(g, 466, 552, 236, 120);
+  for (let k = 1; k <= 6; k++) { const h = 8 + 50 * Math.abs(Math.sin(t * (0.7 + k * 0.13) + k)) / Math.pow(k, 0.6); g.fillStyle = "rgba(232,162,58,0.6)"; g.beginPath(); g.roundRect(490 + (k - 1) * 34, 656 - h, 18, h, 4); g.fill(); }
+  g.font = "11px 'IBM Plex Mono', monospace"; g.fillStyle = "rgba(232,162,58,0.75)"; g.fillText("casco f₀ 310 Hz · B 0.012", 478, 572);
+  /* Readouts and a row of status keys. */
+  display(g, 726, 552, 170, 120);
+  g.fillStyle = "rgba(170,205,240,0.75)"; g.fillText(field ? "campo · activo" : "campo · despejado", 740, 574);
+  g.fillText(warp ? "salto · en curso" : "crucero", 740, 594);
+  for (let i = 0; i < 12; i++) { const on = Math.sin(t * (0.4 + i * 0.17) + i * 3) > 0.2; g.fillStyle = on ? PANEL[i % 4] + "0.8)" : "rgba(60,70,82,0.6)"; g.beginPath(); g.roundRect(742 + (i % 6) * 24, 616 + Math.floor(i / 6) * 22, 18, 12, 6); g.fill(); }
+  /* A faint reflection of the ceiling light on the window glass. */
+  g.save(); g.clip(win); const rf = g.createRadialGradient(640, 90, 10, 640, 90, 380); rf.addColorStop(0, "rgba(232,162,58,0.05)"); rf.addColorStop(1, "rgba(232,162,58,0)"); g.fillStyle = rf; g.fillRect(0, 0, W, H); g.restore();
+}
+/* A flat display: dark rounded glass with a thin glowing frame. */
+function display(g, x, y, w, h) {
+  g.fillStyle = "#05090c"; g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill();
+  g.strokeStyle = "rgba(150,190,230,0.28)"; g.lineWidth = 1.5; g.stroke();
+}
+
+/* ---------- the music tablet (SPEC-0065): in the ship, the traveller's symphony plays from a tablet ---------- */
+const TAB = { x: 1040, y: 604, w: 230, h: 150 };
+let discAngle = 0, discT = 0, tabAn = null, tabBins = null, tabLevel = 0;
+function drawTablet(g, t) {
+  if (!tabAn && ctx && gramGain) { tabAn = ctx.createAnalyser(); tabAn.fftSize = 256; tabAn.smoothingTimeConstant = 0.8; gramGain.connect(tabAn); tabBins = new Uint8Array(tabAn.frequencyBinCount); }
+  /* The disc follows the audio clock (not the frame rate), up to 1 s per frame, and stays still while paused. */
+  if (running && !reduceMotion) discAngle = (discAngle + Math.min(1, Math.max(0, t - discT)) * 0.9) % (Math.PI * 2);
+  discT = t;
+  const { w, h } = TAB;
+  g.save(); g.translate(TAB.x, TAB.y); g.rotate(-0.07);
+  /* The stand behind it, then the slab and its bezel. */
+  g.fillStyle = "#0a0d11"; g.beginPath(); g.moveTo(-40, h / 2 - 6); g.lineTo(40, h / 2 - 6); g.lineTo(56, h / 2 + 26); g.lineTo(-56, h / 2 + 26); g.closePath(); g.fill();
+  g.fillStyle = "#11161d"; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 14); g.fill();
+  g.strokeStyle = "#2c3541"; g.lineWidth = 2.5; g.stroke();
+  const sx = -w / 2 + 8, sy = -h / 2 + 8, sw = w - 16, sh = h - 16;
+  const scr = g.createLinearGradient(0, sy, 0, sy + sh); scr.addColorStop(0, "#0b1b26"); scr.addColorStop(1, "#060f15");
+  g.fillStyle = scr; g.beginPath(); g.roundRect(sx, sy, sw, sh, 8); g.fill();
+  /* Header. */
+  g.fillStyle = "rgba(225,232,240,0.92)"; g.font = "12px 'IBM Plex Mono', monospace"; g.fillText("Sinfonía blues n.º 1", sx + 10, sy + 18);
+  g.fillStyle = "rgba(170,190,210,0.6)"; g.font = "9px 'IBM Plex Mono', monospace"; g.fillText("clon maligno de Mozart y Hendrix", sx + 10, sy + 31);
+  /* The disc: grooves and an amber label, turning while the music plays. */
+  const dx = sx + 44, dy = sy + 76, dr = 32;
+  g.fillStyle = "#020405"; g.beginPath(); g.arc(dx, dy, dr, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "rgba(120,140,160,0.18)"; g.lineWidth = 0.8; for (let k = 0.45; k < 1; k += 0.11) { g.beginPath(); g.arc(dx, dy, dr * k, 0, Math.PI * 2); g.stroke(); }
+  g.fillStyle = "rgba(200,220,240,0.10)"; g.beginPath(); g.moveTo(dx, dy); g.arc(dx, dy, dr, discAngle, discAngle + 0.5); g.closePath(); g.fill();
+  g.fillStyle = "rgba(232,162,58,0.85)"; g.beginPath(); g.arc(dx, dy, 10, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#020405"; g.beginPath(); g.arc(dx, dy, 2, 0, Math.PI * 2); g.fill();
+  /* Bars from the music's own output; flat when paused or silent. */
+  let sum = 0;
+  if (tabAn && running) tabAn.getByteFrequencyData(tabBins);
+  for (let i = 0; i < 26; i++) {
+    const v = tabAn && running ? tabBins[1 + Math.floor(Math.pow(i / 26, 1.6) * 90)] / 255 : 0, bh = 2 + v * 44; sum += v;
+    g.fillStyle = `rgba(143,184,222,${0.35 + 0.5 * v})`; g.fillRect(sx + 88 + i * 4.6, dy + 22 - bh, 3, bh);
+  }
+  tabLevel = sum / 26;
+  /* Progress through the 12-bar chorus, with the bar and its chord; and the play/pause glyph. */
+  const e = ((eighthIndex % 96) + 96) % 96, bar = Math.floor(e / 8), py = sy + sh - 16;
+  g.fillStyle = "rgba(120,140,160,0.3)"; g.beginPath(); g.roundRect(sx + 30, py, sw - 40, 3, 1.5); g.fill();
+  g.fillStyle = "rgba(232,162,58,0.85)"; g.beginPath(); g.roundRect(sx + 30, py, (sw - 40) * (e / 96), 3, 1.5); g.fill();
+  g.fillStyle = "rgba(170,190,210,0.7)"; g.font = "9px 'IBM Plex Mono', monospace"; g.fillText(`compás ${bar + 1}/12 · ${PROG[bar][1]}`, sx + 88, sy + 112);
+  g.fillStyle = "rgba(225,232,240,0.85)";
+  if (running) { g.fillRect(sx + 10, py - 5, 3, 12); g.fillRect(sx + 16, py - 5, 3, 12); }
+  else { g.beginPath(); g.moveTo(sx + 10, py - 5); g.lineTo(sx + 20, py + 1); g.lineTo(sx + 10, py + 7); g.closePath(); g.fill(); }
+  g.restore();
 }
 
 /* ---------- the jump button ---------- */
@@ -376,7 +457,7 @@ function paintCabinLamp(g, w, h, t, level, amber) {
 /* Test hooks (SPEC-0062 §3; SPEC-0064 §6: facets() is "3d", "flat" or the error, facetMs the last draw times), only with ?debug=1. */
 if (DEBUG) {
   window.__scene = {
-    facets: () => facetsState, facetMs,
+    facets: () => facetsState, facetMs, cabinMs, tablet: () => ({ angle: discAngle, level: tabLevel }),
     asteroids, comets, planets, log, warp: () => startWarp(ctx.currentTime), pings: () => pings, field: () => field,
     spawnAsteroid: (close) => spawnAsteroid(ctx.currentTime, close), spawnComet: () => { nextComet = 0; }, spawnPlanet: () => { nextPlanet = 0; }, setField: (on) => { field = on; },
   };
