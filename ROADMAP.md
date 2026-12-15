@@ -173,8 +173,8 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0061 | The cave: a second refuge scene in the browser (fire, storm, dinosaur silhouettes, light-then-sound) on a scene engine shared with the trench, plus a warm "fire mode" for falling asleep | SPEC-0061 | Done |
 | R-0062 | The ship: a third refuge scene among nebulae (silent space, hull-borne sound, asteroid fields, warp with a Shepard–Risset climb), and sleep mode moved into the engine for every scene | SPEC-0062 | Done |
 | R-0063 | The wormhole: a fourth refuge scene where one gravity curve bends the station's radio (pitch, tempo, echo), the lensed starlight and its clock, while the gramophone keeps proper time | SPEC-0063 | Done |
-| R-0064 | 3-D faceted asteroids in the ship: seeded 80-face rocks drawn by motoreel in WebAssembly with stable faceted tones, flat drawing as fallback ([ADR-005](docs/adr/ADR-005-motoreel-3d-objects.md), proposed) | SPEC-0064 | Draft |
-| R-0065 | The ship's cabin, sleek: smooth dark panels, strip lights, a sloping console with touch panels, and a music tablet in place of the gramophone (ship only) | SPEC-0065 | Draft |
+| R-0064 | 3-D faceted asteroids in the ship: seeded 80-face rocks drawn by motoreel in WebAssembly with stable faceted tones, flat drawing as fallback ([ADR-005](docs/adr/ADR-005-motoreel-3d-objects.md), accepted) | SPEC-0064 | Done |
+| R-0065 | The ship's cabin, sleek: smooth dark panels, strip lights, a sloping console with touch panels, and a music tablet in place of the gramophone (ship only) | SPEC-0065 | Done |
 
 **Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),
 R-0038 (ratio pitch shift, for time dilation), R-0039 (sampler, for user

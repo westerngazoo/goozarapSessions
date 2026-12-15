@@ -1,6 +1,6 @@
 # SPEC-0065 — The sleek ship cabin and the music tablet
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Realizes:** R-0065
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-10

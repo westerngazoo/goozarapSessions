@@ -1,6 +1,6 @@
 # SPEC-0064 — 3-D faceted asteroids: `gooz-facets-wasm` and the ship
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Realizes:** R-0064
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-09
@@ -249,7 +249,7 @@ impl Cuts {
 
 1. **The phone budget.** It comes from the owner's run of the spike page
    (ADR-005 open question 1).
-2. **The amber share** (R-0064 §5.2).
+2. **The amber share** (R-0064 §5.2): settled, one in three.
 
 ## 6. Acceptance criteria → tests
 

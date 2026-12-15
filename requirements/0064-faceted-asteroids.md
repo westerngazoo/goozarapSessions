@@ -1,11 +1,11 @@
 # R-0064 — 3-D faceted asteroids in the ship scene
 
-- **Status:** Draft
+- **Status:** Done
 - **Milestone:** M10 — Refuge scenes
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-09
 - **Depends on:** R-0062 (the ship scene), ADR-005 (motoreel for 3-D objects)
-- **Realized by:** SPEC-0064 (Draft)
+- **Realized by:** SPEC-0064 (Accepted)
 - **Verified by:** `crates/gooz-facets-wasm` tests, the browser checks in SPEC-0064 §6, and the owner's verdict
 
 ## 1. Statement
@@ -102,14 +102,16 @@ would follow it.
    which bounds how many 3-D objects a scene may show. This does not block
    R-0064: the ship shows 1–4 asteroids.
 2. **Grey and amber.** Is one amber rock in three right, or should the
-   amber ones be rarer? This is the owner's eye, after seeing it.
+   amber ones be rarer? **Settled:** one in three stays (decision log).
 
 ## 6. Decision log
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
 | 2026-12-09 | **Draft opened in parallel with the phone measurement** | Owner: "y en paralelo motor reel 3d". |
+| 2026-12-10 | **One amber rock in three; ADR-005 accepted; merged (#102–#105)** | Owner, after trying the ship: "una de cada tres está bien, cierra el ADR". The phone budget stays open and does not block the ship. |
 
 ## Changelog
 
 - 2026-12-09 — created as Draft, with ADR-005 (proposed).
+- 2026-12-10 — Done: amber share settled, ADR-005 accepted, merged with R-0065 (#102–#105).
