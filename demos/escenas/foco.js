@@ -18,6 +18,7 @@ const SCENE = {
   defaults: { preset: "sueno", chaos: 0.5, wall: 0.1 },
   calm: true,   /* engine: no record crackle, an even touch on the beat */
   melody: (bar, pos, chorus) => melodyAt(bar, pos, chorus),
+  volume: () => volLevel * volLevel,   /* overall level after the limiter, squared so the slider feels even */
   /* A small quiet room: short, soft reverb. */
   room: { rt: 0.5, seed: 61, early: [[6, -10], [10, -13], [15, -16]], lowpass: 5000, wet: 0.2 },
   field: { rt: 1.0, seed: 62 },
@@ -55,6 +56,7 @@ const MELODIES = [
   { name: "Suspiro", bars: [[[0,6,8]], R, [[0,5,8]], R, [[0,6,8]], [[0,5,8]], [[0,4,8]], R, [[0,5,8]], R, [[0,4,8]], [[0,5,8]]] },
 ];
 let melodyChoice = "auto";
+let volLevel = 0.5;
 function melodyAt(bar, pos, chorus) {
   const m = melodyChoice === "auto" ? MELODIES[chorus % MELODIES.length] : MELODIES.find((x) => x.name === melodyChoice);
   if (!m) return null;
@@ -68,6 +70,7 @@ const remaining = (t) => Math.max(0, phaseStart + phaseTotal - t);
 function clockText(s) { const m = Math.floor(s / 60), r = Math.floor(s % 60); return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0"); }
 const blocksBox = document.createElement("section"); blocksBox.className = "box"; blocksBox.setAttribute("aria-labelledby", "h-foco");
 blocksBox.innerHTML = `<h2 id="h-foco">Bloques de tiempo</h2>
+  <div class="row"><label for="focoVol">Volumen general</label><input id="focoVol" type="range" min="0" max="1" step="0.01" value="${volLevel}"><output id="oFocoVol">${Math.round(volLevel * 100)}%</output></div>
   <div class="irow"><label for="focoWork">Trabajo</label><select id="focoWork"><option value="15">15 min</option><option value="25" selected>25 min</option><option value="45">45 min</option><option value="50">50 min</option></select></div>
   <div class="irow"><label for="focoRest">Descanso</label><select id="focoRest"><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></div>
   <div class="irow"><label for="focoMel">Melodía</label><select id="focoMel"><option value="auto" selected>Cambia cada vuelta</option>${MELODIES.map((m) => `<option>${m.name}</option>`).join("")}<option value="none">Sin melodía</option></select></div>
@@ -75,6 +78,10 @@ blocksBox.innerHTML = `<h2 id="h-foco">Bloques de tiempo</h2>
   <button class="ctl" id="focoGo" type="button">Empezar bloque</button>
   <p class="note">Al terminar el trabajo empieza el descanso, y al terminar el descanso otro bloque de trabajo, hasta que lo detengas. El disco se vacía despacio; no hay alarmas.</p>`;
 $("pause").closest("section").insertAdjacentElement("afterend", blocksBox);
+$("focoVol").addEventListener("input", (e) => {
+  volLevel = +e.target.value; $("oFocoVol").textContent = Math.round(volLevel * 100) + "%";
+  if (userVol) userVol.gain.setTargetAtTime(volLevel * volLevel, ctx.currentTime, 0.05);
+});
 $("focoMel").addEventListener("change", (e) => { melodyChoice = e.target.value; });
 const goBtn = $("focoGo");
 function startPhase(kind, t) { phase = kind; phaseStart = t; phaseTotal = 60 * +$(kind === "work" ? "focoWork" : "focoRest").value; }

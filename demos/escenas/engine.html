@@ -195,7 +195,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
     noiseBuf = makeNoise(3);
     const limiter = limiterNode = ctx.createDynamicsCompressor();
     limiter.threshold.value = -6; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.15;
-    master = gain(0); master.connect(limiter); limiter.connect(ctx.destination);
+    /* userVol: a listener's overall level after the limiter; a scene opts in with SCENE.volume() -> gain. */
+    userVol = gain(SCENE.volume ? SCENE.volume() : 1);
+    master = gain(0); master.connect(limiter); limiter.connect(userVol); userVol.connect(ctx.destination);
     master.gain.setTargetAtTime(MASTER, ctx.currentTime, 1.5);
 
     /* The refuge's own room (the scene's reverb). */
@@ -675,7 +677,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   function intensity(t) { return 0.5 + 0.5 * Math.sin(2 * Math.PI * t / 420); }
   function scaleHz(idx) { const oct = Math.floor(idx / 6), [n, d] = SCALE[((idx % 6) + 6) % 6]; return 220 * (n / d) * Math.pow(2, oct); }
   function scaleName(idx) { return SCALE[((idx % 6) + 6) % 6][2]; }
-  let leadBus;
+  let leadBus, userVol = null;
   function scheduleMusic() {
     if (!leadBus) { leadBus = gain(1); const s = shaper(3.5), lp = filt("lowpass", 2600); leadBus.connect(s); s.connect(lp); lp.connect(musicBus); }
     if (nextEighth < ctx.currentTime) nextEighth = ctx.currentTime + 0.05;
