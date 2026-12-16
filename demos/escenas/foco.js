@@ -17,6 +17,8 @@ const SCENE = {
   },
   defaults: { preset: "sueno", chaos: 0.5, wall: 0.1 },
   calm: true,   /* engine: no record crackle, an even touch on the beat */
+  melody: (bar, pos, chorus) => melodyAt(bar, pos, chorus),
+  volume: () => volLevel * volLevel,   /* overall level after the limiter, squared so the slider feels even */
   /* A small quiet room: short, soft reverb. */
   room: { rt: 0.5, seed: 61, early: [[6, -10], [10, -13], [15, -16]], lowpass: 5000, wet: 0.2 },
   field: { rt: 1.0, seed: 62 },
@@ -41,18 +43,46 @@ function buildWorld() {
   hp.connect(lp); lp.connect(rainG); rainG.connect(outTap(0.5, 1, 0.12));
 }
 
+/* ---------- melodies: slow, repeating phrases, no leaps, no blue notes ----------
+   Each melody is 12 bars; a bar lists [position in eighths, scale index, length in eighths].
+   Only the steady degrees 3:2, 7:4 and 2:1 (indices 4, 5, 6) plus one 7:3 at most: no 7:6 or 7:5 tension,
+   no bends, whole and half notes at 76 bpm. Predictable on purpose: repeating a phrase asks nothing of you
+   (Huron, Sweet Anticipation, 2006: expected music is easy to ignore). */
+const R = [];
+const MELODIES = [
+  { name: "Lenta", bars: [[[0,4,8]], [[0,5,8]], [[0,6,4],[4,5,4]], R, [[0,4,8]], [[0,5,4],[4,4,4]], [[0,4,8]], R, [[0,6,8]], [[0,5,4],[4,4,4]], [[0,4,8]], [[0,5,8]]] },
+  { name: "Arco", bars: [[[0,4,4],[4,5,4]], [[0,6,8]], [[0,5,4],[4,4,4]], R, [[0,5,4],[4,6,4]], [[0,7,8]], [[0,6,4],[4,5,4]], R, [[0,6,4],[4,5,4]], [[0,5,4],[4,4,4]], [[0,5,8]], [[0,4,8]]] },
+  { name: "Eco", bars: [[[0,4,2],[2,5,6]], R, [[0,4,2],[2,5,6]], R, [[0,5,2],[2,6,6]], R, [[0,4,2],[2,5,6]], R, [[0,6,2],[2,5,6]], R, [[0,4,2],[2,5,6]], [[0,5,8]]] },
+  { name: "Suspiro", bars: [[[0,6,8]], R, [[0,5,8]], R, [[0,6,8]], [[0,5,8]], [[0,4,8]], R, [[0,5,8]], R, [[0,4,8]], [[0,5,8]]] },
+];
+let melodyChoice = "auto";
+let volLevel = 0.5;
+function melodyAt(bar, pos, chorus) {
+  const m = melodyChoice === "auto" ? MELODIES[chorus % MELODIES.length] : MELODIES.find((x) => x.name === melodyChoice);
+  if (!m) return null;
+  const n = m.bars[bar].find((x) => x[0] === pos);
+  return n ? [n[1], n[2]] : null;
+}
+
 /* ---------- the time disc: work and rest blocks that you start ---------- */
 let phase = "idle", phaseStart = 0, phaseTotal = 0, blocks = 0;
 const remaining = (t) => Math.max(0, phaseStart + phaseTotal - t);
 function clockText(s) { const m = Math.floor(s / 60), r = Math.floor(s % 60); return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0"); }
 const blocksBox = document.createElement("section"); blocksBox.className = "box"; blocksBox.setAttribute("aria-labelledby", "h-foco");
 blocksBox.innerHTML = `<h2 id="h-foco">Bloques de tiempo</h2>
+  <div class="row"><label for="focoVol">Volumen general</label><input id="focoVol" type="range" min="0" max="1" step="0.01" value="${volLevel}"><output id="oFocoVol">${Math.round(volLevel * 100)}%</output></div>
   <div class="irow"><label for="focoWork">Trabajo</label><select id="focoWork"><option value="15">15 min</option><option value="25" selected>25 min</option><option value="45">45 min</option><option value="50">50 min</option></select></div>
   <div class="irow"><label for="focoRest">Descanso</label><select id="focoRest"><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></div>
+  <div class="irow"><label for="focoMel">Melodía</label><select id="focoMel"><option value="auto" selected>Cambia cada vuelta</option>${MELODIES.map((m) => `<option>${m.name}</option>`).join("")}<option value="none">Sin melodía</option></select></div>
   <label class="toggle"><input id="focoChime" type="checkbox" checked> Campanita suave al terminar cada bloque</label>
   <button class="ctl" id="focoGo" type="button">Empezar bloque</button>
   <p class="note">Al terminar el trabajo empieza el descanso, y al terminar el descanso otro bloque de trabajo, hasta que lo detengas. El disco se vacía despacio; no hay alarmas.</p>`;
 $("pause").closest("section").insertAdjacentElement("afterend", blocksBox);
+$("focoVol").addEventListener("input", (e) => {
+  volLevel = +e.target.value; $("oFocoVol").textContent = Math.round(volLevel * 100) + "%";
+  if (userVol) userVol.gain.setTargetAtTime(volLevel * volLevel, ctx.currentTime, 0.05);
+});
+$("focoMel").addEventListener("change", (e) => { melodyChoice = e.target.value; });
 const goBtn = $("focoGo");
 function startPhase(kind, t) { phase = kind; phaseStart = t; phaseTotal = 60 * +$(kind === "work" ? "focoWork" : "focoRest").value; }
 goBtn.addEventListener("click", async () => {
@@ -182,6 +212,7 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     timer: () => ({ phase, total: phaseTotal, left: remaining(clock()), blocks }),
     skip: (s) => { phaseStart -= s; },
     drops: () => drops.length,
+    melody: () => melodyChoice,
     rms: () => { if (!an) { an = ctx.createAnalyser(); an.fftSize = 2048; master.connect(an); buf = new Float32Array(2048); } an.getFloatTimeDomainData(buf); let q = 0; for (const x of buf) q += x * x; return Math.sqrt(q / buf.length); },
   };
 }
