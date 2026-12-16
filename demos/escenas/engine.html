@@ -222,7 +222,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
     const mono = gain(1), gramPan = ctx.createStereoPanner(); mono.channelCount = 1; mono.channelCountMode = "explicit"; gramPan.pan.value = 0.35;
     duckGain.connect(mono); mono.connect(gramPan); gramPan.connect(master); gramPan.connect(roomVerb);
     const crackle = ctx.createBufferSource(); crackle.buffer = makeCrackle(); crackle.loop = true;
-    const crHP = filt("highpass", 1800), crG = gain(0.5); crackle.connect(crHP); crHP.connect(crG); crG.connect(hp); crackle.start();
+    const crHP = filt("highpass", 1800), crG = gain(SCENE.calm ? 0 : 0.5); crackle.connect(crHP); crHP.connect(crG); crG.connect(hp); crackle.start();
 
     /* Outside: the dry path scales with distance, the reverb send does not; their ratio is the distance cue. */
     outside = gain(1); outSend = gain(1); wallLP = filt("lowpass", 700, 0.5); wallLPv = filt("lowpass", 700, 0.5); fieldVerb = makeVerb(SCENE.field.rt, { seed: SCENE.field.seed });
@@ -684,7 +684,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
       const [deg, label] = PROG[bar], chordRoot = ROOT * deg;
       const I = intensity(t);
       /* A player accents the beat and is never exactly on the grid: ±6 ms, ±15 % velocity. */
-      play("alberti", chordRoot * CHORD[[0, 2, 1, 2][pos % 4]], t + (hum() - 0.5) * 0.012, EIGHTH * 0.9, { vel: (pos % 4 === 0 ? 1.41 : 1) * (0.85 + hum() * 0.3), idx: eighthIndex });
+      play("alberti", chordRoot * CHORD[[0, 2, 1, 2][pos % 4]], t + (hum() - 0.5) * 0.012, EIGHTH * 0.9, { vel: (pos % 4 === 0 ? (SCENE.calm ? 1.12 : 1.41) : 1) * (SCENE.calm ? 0.96 + hum() * 0.08 : 0.85 + hum() * 0.3), idx: eighthIndex });
       if (pos === 0) {
         /* Open voicing 2:3:5:7 (same harmonic-seventh chord, spread out so it does not sit on the piano);
            each pad note outlasts the bar so there is no dip at the change. */
