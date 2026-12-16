@@ -1,6 +1,6 @@
 # SPEC-0070 — Styles and a kick level for the study loop
 
-- **Status:** Draft
+- **Status:** In progress (engine done; the owner's ear pending)
 - **Realizes:** R-0070
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-16
@@ -46,7 +46,14 @@ what is lofi is the table of knobs and the arrangement.
 
 ## 4. Results
 
-Not yet run.
+Run 2026-12-16 on `gooz-synth`:
+
+1. R-0057's tests pass unchanged; `study_loop` for three (energy, seed) pairs has the same FNV-1a fingerprint as before this change (AC1).
+2. Grid test (`tests/acceptance_r0070.rs`): 3 styles × 3 energies × 3 kick levels, finite, under −3 dBFS, seam step, deterministic, another seed differs (AC5).
+3. Pattern tests (`study/style.rs`): techno kick `[0,4,8,12]`, off-beat hats `[2,6,10,14]`, cumbia kick `[0,8]`, shaker on the odd steps, tempo inside each range. Soft kick (`drums.rs`): peak ≤ 60 % of normal's, attack ≥ 8 ms (AC4).
+4. Doc tests on `StudyStyle`, `KickLevel`, `StudyKnobs::for_style`, `StudyLoop::new_styled`, `study_loop_styled`.
+
+Not yet run: the owner's ear (step 5 of §3). Samples: techno 118–124 BPM, cumbia 88–96 BPM, soft kick.
 
 ## 5. Open questions
 
@@ -55,3 +62,4 @@ As R-0070 §5.
 ## Changelog
 
 - 2026-12-16 — Draft.
+- 2026-12-16 — Engine implemented; results added.

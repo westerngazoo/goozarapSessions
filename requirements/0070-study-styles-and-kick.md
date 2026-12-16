@@ -1,6 +1,6 @@
 # R-0070 — Study loop: minimal techno, cumbia, and a kick you control
 
-- **Status:** Draft
+- **Status:** In progress
 - **Milestone:** M10 — Refuge scenes
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-16
