@@ -4,7 +4,7 @@
 - **Realizes:** R-0069
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-16
-- **Depends on:** SPEC-0057, SPEC-0066, SPEC-0068
+- **Depends on:** SPEC-0057, SPEC-0070, SPEC-0066, SPEC-0068
 - **Module(s):** `crates/gooz-study-wasm` (new), `demos/escenas/` (`build.sh`, `foco.js`)
 
 ## 1. Motivation
@@ -19,7 +19,7 @@ the same.
 - **Crate `gooz-study-wasm`.** `crate-type = ["cdylib", "rlib"]`, like
   `gooz-facets-wasm`. A plain C ABI (no `wasm-bindgen`), a pure-Rust core that
   the host tests call:
-  - `gs_loop(energy: f32, seed: u32, bars: u32, rate: u32) -> u32` renders the
+  - `gs_loop(style: u32, energy: f32, kick: u32, seed: u32, bars: u32, rate: u32) -> u32` renders the
     loop into a buffer owned by the module and returns its length in samples,
     or `0` on error (and `gs_error() -> u32` says which);
   - `gs_output() -> *const f32` points at it; the page copies it into an
@@ -34,8 +34,8 @@ the same.
   - the existing `SCENE.music` hook returns `true` in this mode so the blues
     scheduler stays quiet; leaving the mode fades out over 1.5 s and stops.
 - **Controls.** The "Música" select (R-0068) gets "Estudio (lofi)"; the panel
-  adds "Calma ↔ Energía" (5 steps, 0, .25, .5, .75, 1) and "Otra", shown only in
-  this mode; a note says the loop has a soft kick and hi-hat.
+  adds "Estilo", "Calma ↔ Energía" (5 steps, 0, .25, .5, .75, 1), "Kick" and "Otra",
+  shown only in this mode.
 - **`build.sh`.** Add the crate to the `cargo build -p` list, add its export
   check (`gs_loop`, `gs_error`, `gs_output`), and the marker replacement next
   to the 3-D module's.
@@ -66,3 +66,4 @@ As R-0069 §5.
 ## Changelog
 
 - 2026-12-16 — Draft.
+- 2026-12-16 — `gs_loop` takes the style and the kick level (R-0070).

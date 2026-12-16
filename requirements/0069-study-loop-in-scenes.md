@@ -4,16 +4,23 @@
 - **Milestone:** M10 — Refuge scenes
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-16
-- **Depends on:** R-0057 (the study loop), R-0066 (focus scene), R-0068 (the "Música" selector)
+- **Depends on:** R-0057 (the study loop), **R-0070 (styles and the kick control)**, R-0066 (focus scene), R-0068 (the "Música" selector)
 - **Realized by:** SPEC-0069 (Draft)
 - **Verified by:** the checks in SPEC-0069 §3 and the owner's ear
 
 ## 1. Statement
 
-The focus scene gets a third music, **"Estudio (lofi)"**: the study loop that
+The focus scene gets a third music, **"Estudio"**: the study loop that
 Akademos plays (R-0057 / Akademos R-0125), generated in the browser by the
 same Rust code, with its **Calma ↔ Energía** control and its **"Otra"** button
-(a new seed). It starts on Calma, off until the user chooses it, and fades in.
+(a new seed). It is off until the user chooses it, and fades in.
+
+The owner asked (2026-12-16) for more than lofi: **repetitive, chill genres
+"como lo hizo Akademos"**: minimal techno, cumbia and the like, and a control
+over the **kick**. So Estudio has a **Estilo** (Lofi, Minimal techno, Cumbia
+chill; others later) and a **Kick** (Sin, Suave, Normal). The styles and the
+kick control are built first in `gooz-synth`, in **R-0070**; this requirement
+is the module and the scene that use them.
 
 ## 2. Rationale
 
@@ -41,14 +48,16 @@ the scenes: one source of truth for the study music, no copy to keep in step.
   **Estudio**. Estudio plays the loop through an `AudioBufferSourceNode` with
   `loop = true` on the scene's music bus, so the overall volume and the rain
   controls work as before. It never starts on its own.
-- **AC5 — Controls.** "Calma ↔ Energía" (five steps, default Calma) and
-  "Otra" (a new seed, crossfaded in on a bar line, never a cut). Changing the
-  energy renders a new loop and crossfades it in the same way.
+- **AC5 — Controls.** "Estilo" (R-0070's list), "Calma ↔ Energía" (five steps,
+  default Calma), "Kick" (Sin / Suave / Normal, default Suave) and "Otra" (a
+  new seed). Any change renders a new loop and crossfades it in on a bar
+  line, never a cut.
 - **AC6 — Calm.** A 1.5 s fade-in and a fade-out when leaving the mode; no
   click at the seam; the R-0066 rules hold (nothing sudden).
-- **AC7 — Honest about the drums.** The loop has a kick and a hi-hat even on
-  Calma (2 and 4 per bar). The panel says so; whether they bother the owner is
-  the first thing to hear (open question 1).
+- **AC7 — The kick is yours.** "Sin" leaves no kick (the loop still has its
+  hi-hat and bass unless the style says otherwise); "Suave" has a slower attack
+  and a lower ceiling so it never strikes; "Normal" is the loop as Akademos
+  plays it.
 
 ## 4. Constraints & non-goals
 
@@ -60,9 +69,8 @@ the scenes: one source of truth for the study music, no copy to keep in step.
 
 ## 5. Open questions
 
-1. **Drums.** If the kick and hi-hat distract, Phase 2 adds a "sin batería"
-   option to `gooz-synth` (a change to its public API, so its own requirement).
-   Until the owner has listened, nothing changes there.
+1. **Which other genres?** Candidates after the first three: dub techno, deep
+   house, ambient dub. "Etc." is the owner's; they pick which are worth it.
 2. **Render time.** Akademos measured about 0.1–0.5 s for a loop at 22.05 kHz.
    If the main thread stutters on the phone, render in a worker (phase 2).
 3. Remember the energy and the seed between visits? Akademos does, never the
@@ -77,3 +85,4 @@ the scenes: one source of truth for the study music, no copy to keep in step.
 ## Changelog
 
 - 2026-12-16 — Draft.
+- 2026-12-16 — Scope widened on the owner's reply: styles (minimal techno, cumbia) and a kick control; those go into R-0070.
