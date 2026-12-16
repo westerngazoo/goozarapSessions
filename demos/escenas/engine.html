@@ -680,6 +680,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   let leadBus, userVol = null;
   function scheduleMusic() {
     if (!leadBus) { leadBus = gain(1); const s = shaper(3.5), lp = filt("lowpass", 2600); leadBus.connect(s); s.connect(lp); lp.connect(musicBus); }
+    /* A scene may play something else instead of the blues: SCENE.music(until) -> true when it took over. */
+    if (SCENE.music && SCENE.music(ctx.currentTime + 0.6)) return;
     if (nextEighth < ctx.currentTime) nextEighth = ctx.currentTime + 0.05;
     while (nextEighth < ctx.currentTime + 0.6) {
       const t = nextEighth, bar = Math.floor(eighthIndex / 8) % 12, pos = eighthIndex % 8;

@@ -5,7 +5,7 @@
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-16
 - **Depends on:** SPEC-0066
-- **Module(s):** `demos/escenas/` (`piezas/*.txt` data, `piezas.js` pure parser, `foco.js` selector)
+- **Module(s):** `demos/escenas/` (`piezas/*.txt` data, `piezas/parser.js` pure parser and its tests, `piezas/midi_to_piece.py`, `build.sh`, `foco.js`; `engine.html`: the `SCENE.music` hook)
 
 ## 1. Motivation
 
@@ -47,7 +47,12 @@ score, so the engine needs a small player for fixed notes.
 
 ## 4. Results
 
-Not yet run.
+Phase 1 (2026-12-16, M5, in-app browser, silent):
+
+- Node tests: 6 pass (note names, unfolding with repeats and endings, a tie clipped at its segment, malformed input rejected with its line, every shipped piece has provenance and an old-enough composer, Gymnopédie n.º 1 = 78 bars unfolded, 447 notes). `build.sh` runs them and fails the build if they fail.
+- The notes come from Mutopia's public-domain MIDI of the same engraving, converted by `piezas/midi_to_piece.py`; the melody of bars 5-31 was also decoded by hand from the LilyPond source and matches.
+- Browser: choosing "Clásicas (piano)" starts the piece; the HUD follows bar by bar (about 3 s per bar at 60 bpm); no console errors; the other scenes still build.
+- Not verified: the owner's ear (piano timbre, level against the rain), the second pass and the gap before the loop, a long run.
 
 ## 5. Open questions
 
@@ -56,3 +61,4 @@ As R-0068 §5.
 ## Changelog
 
 - 2026-12-16 — Draft.
+- 2026-12-16 — Phase 1 built: Gymnopédie n.º 1 (engine hook `SCENE.music`, parser, tests, selector "Música"). Piece lines are `bar: t=Note/len`, not `voice: bar | ... |`; it keeps chords and ties exact when generated from the MIDI.

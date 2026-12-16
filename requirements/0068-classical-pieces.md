@@ -1,6 +1,6 @@
 # R-0068 — Classical pieces, played by our own instruments
 
-- **Status:** Draft
+- **Status:** In progress (phase 1: Gymnopédie n.º 1)
 - **Milestone:** M10 — Refuge scenes
 - **Owner:** Gustavo Delgadillo
 - **Created:** 2026-12-16
@@ -27,9 +27,10 @@ question has to be answered for the whole world, not one country.
 
 - **AC1 — Provenance.** Every piece has a table row: composer, death year,
   first publication, and the source score its notes were read from. A piece
-  is admitted only if the composer died **before 1925** (life + 100 years,
-  the longest common term; Mexico is one) and the notes come from the
-  composer's own published score, not an edited one. This is a working
+  is admitted only if the composer's **life + 100 years is over** (the
+  longest common term; Mexico is one): in 2026 that means a death in 1925
+  or earlier. The notes must come from the composer's own published
+  score, not a modern edited one. This is a working
   rule, not legal advice.
 - **AC2 — Notes as data.** Each piece is a plain data file (one voice per
   line, text notation) read by a pure parser. The parser has tests: a valid
@@ -55,17 +56,18 @@ question has to be answered for the whole world, not one country.
 
 ## 5. Open questions
 
-- Which pieces? Candidates, all by composers dead before 1925:
-  Bach, Prelude in C (BWV 846); Satie, Gymnopédie n.º 1 (d. 1925, public
-  domain in Mexico from 1 Jan 2026); Debussy, Clair de lune (d. 1918);
+- Which pieces? Candidates, all by composers whose life + 100 years is over:
+  Bach, Prelude in C (BWV 846); Satie, Gymnopédie n.º 1 (d. 1925: free from
+  1 Jan 2026); Debussy, Clair de lune (d. 1918);
   Schumann, Träumerei; Chopin, Nocturne Op. 9 n.º 2.
 - Is the owner's ear fine with synthesised piano for these?
 
 ## 6. Decision log
 
 - 2026-12-16 — proposed after the owner asked for classical background.
-  The cut-off year and the "no recordings" rule are mine; owner to confirm.
+  The cut-off and the "no recordings" rule are mine; the owner confirmed them on 2026-12-16 and asked to start with Gymnopédie n.º 1.
 
 ## Changelog
 
 - 2026-12-16 — Draft.
+- 2026-12-16 — Phase 1 started: Gymnopédie n.º 1. The cut-off is stated as "life + 100 years over" (died ≤ 1925 in 2026), which includes Satie.
