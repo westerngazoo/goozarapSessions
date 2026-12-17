@@ -64,18 +64,60 @@ pub(crate) fn mix_hit(
     }
 }
 
+/// The kick's voice as numbers, so the soft kick is a parameter of the same
+/// synthesis and not a filter after it (SPEC-0070 §2).
+#[derive(Clone, Copy)]
+struct KickVoice {
+    /// Linear fade-in, s: 0 is the hard attack.
+    attack_secs: f64,
+    /// Start of the pitch sweep above the 45 Hz body, Hz: the beater's click.
+    sweep_hz: f64,
+    /// Overall level.
+    gain: f32,
+}
+
+const KICK_NORMAL: KickVoice = KickVoice {
+    attack_secs: 0.0,
+    sweep_hz: 150.0,
+    gain: 1.0,
+};
+
+/// The normal kick's body and pitch drop (the round thump Akademos' loop is
+/// built on), with the fade-in taking the edge off and 60 % of the level. A
+/// lower sweep start was tried first and sounded like a dry «tock».
+const KICK_SOFT: KickVoice = KickVoice {
+    attack_secs: 0.010,
+    sweep_hz: 150.0,
+    gain: 0.6,
+};
+
+/// The rounded kick of the study loop's `Soft` level: a slower attack, at most 60 % of [`render_hit`]'s kick peak. Deterministic.
+pub(crate) fn render_soft_kick(sample_rate: u32) -> Vec<f32> {
+    if sample_rate == 0 {
+        return Vec::new();
+    }
+    kick(sample_rate, KICK_SOFT)
+}
+
 fn synthesize_kick(sample_rate: u32, seed: u64) -> Vec<f32> {
+    let _ = seed;
+    kick(sample_rate, KICK_NORMAL)
+}
+
+fn kick(sample_rate: u32, voice: KickVoice) -> Vec<f32> {
     let len = (0.20 * f64::from(sample_rate)).round() as usize;
     let mut out = Vec::with_capacity(len);
     let mut phase = 0.0f64;
     for i in 0..len {
         let t = i as f64 / f64::from(sample_rate);
-        let freq = 150.0 * (-t * 12.0).exp() + 45.0;
+        let freq = voice.sweep_hz * (-t * 12.0).exp() + 45.0;
         phase += std::f64::consts::TAU * freq / f64::from(sample_rate);
-        let env = (-t * 10.0).exp() as f32;
-        out.push(phase.sin() as f32 * env);
+        let mut env = (-t * 10.0).exp() as f32;
+        if voice.attack_secs > 0.0 {
+            env *= (t / voice.attack_secs).min(1.0) as f32;
+        }
+        out.push(phase.sin() as f32 * env * voice.gain);
     }
-    let _ = seed;
     out
 }
 
@@ -112,4 +154,44 @@ fn synthesize_hat(sample_rate: u32, seed: u64) -> Vec<f32> {
         out.push(noise * accent * env);
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn peak(v: &[f32]) -> f32 {
+        v.iter().fold(0.0, |m, x| m.max(x.abs()))
+    }
+
+    #[test]
+    fn soft_kick_is_at_most_sixty_percent_of_the_normal_peak() {
+        let rate = 22_050;
+        assert!(peak(&render_soft_kick(rate)) <= 0.6 * peak(&render_hit(DrumKind::Kick, rate)));
+    }
+
+    #[test]
+    fn soft_kick_attack_is_at_least_eight_milliseconds() {
+        let rate = 48_000;
+        let hit = render_soft_kick(rate);
+        let top = peak(&hit);
+        // First sample at 90 % of the peak.
+        let at = hit
+            .iter()
+            .position(|x| x.abs() >= 0.9 * top)
+            .expect("has a peak");
+        assert!(at as f64 / f64::from(rate) >= 0.008, "attack {at} samples");
+        // The normal kick reaches full level within a millisecond.
+        let hard = render_hit(DrumKind::Kick, rate);
+        assert!(
+            hard.iter()
+                .take(rate as usize / 1000)
+                .any(|x| x.abs() > 0.5)
+        );
+    }
+
+    #[test]
+    fn soft_kick_rejects_a_zero_rate_with_silence() {
+        assert!(render_soft_kick(0).is_empty());
+    }
 }

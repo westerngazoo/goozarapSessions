@@ -56,7 +56,8 @@ pub use gooz_ratio::Pattern;
 pub use render::{RenderConfig, render_notes};
 pub use sampler::{Sampler, render_sampled_notes};
 pub use study::{
-    MAX_BARS, MAX_SAMPLE_RATE, MIN_SAMPLE_RATE, StudyError, StudyKnobs, StudyLoop, study_loop,
+    KickLevel, MAX_BARS, MAX_SAMPLE_RATE, MIN_SAMPLE_RATE, StudyError, StudyKnobs, StudyLoop,
+    StudyStyle, study_loop, study_loop_styled,
 };
 
 // Re-exported so callers can construct `render_notes`'s `QuantizedNote` input
