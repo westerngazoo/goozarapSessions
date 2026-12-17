@@ -54,7 +54,7 @@ let musicMode = "sinfonia", run = null;
    or «Otra» renders a second loop and crossfades from the next bar line. Leaving the mode fades out. */
 const STUDY_B64 = "__GOOZ_STUDY_B64__";
 const STUDY_RATE = 22050, STUDY_BARS = 8, STUDY_XFADE = 1.4, STUDY_FADE_IN = 1.5, STUDY_FADE_OUT = 1.5;
-const studyOpt = { style: 0, energy: 1, kick: 1, seed: (Math.random() * 4294967296) >>> 0 };   /* energy 0..4 → 0, .25 .. 1 */
+const studyOpt = { style: 0, energy: 1, kick: 2, seed: (Math.random() * 4294967296) >>> 0 };   /* energy 0..4 → 0, .25 .. 1 */
 let studyWasm = null, studyLoading = false, studyBusy = false, studyCur = null, studyTimer = 0;
 async function studyLoad() {
   if (studyWasm || studyLoading) return;
@@ -163,7 +163,7 @@ blocksBox.innerHTML = `<h2 id="h-foco">Bloques de tiempo</h2>
   <div id="focoStudy" hidden>
     <div class="irow"><label for="focoStyle">Estilo</label><select id="focoStyle"><option value="0" selected>Lofi</option><option value="1">Minimal techno</option><option value="2">Cumbia chill</option></select></div>
     <div class="row"><label for="focoEnergy">Calma ↔ Energía</label><input id="focoEnergy" type="range" min="0" max="4" step="1" value="${studyOpt.energy}"></div>
-    <div class="irow"><label for="focoKick">Kick</label><select id="focoKick"><option value="0">Sin kick</option><option value="1" selected>Suave</option><option value="2">Normal</option></select></div>
+    <div class="irow"><label for="focoKick">Kick</label><select id="focoKick"><option value="0">Sin kick</option><option value="1">Suave</option><option value="2" selected>Normal</option></select></div>
     <button class="ctl" id="focoOtra" type="button">Otra</button>
   </div>
   <div class="irow"><label for="focoMel">Melodía</label><select id="focoMel"><option value="auto" selected>Cambia cada vuelta</option>${MELODIES.map((m) => `<option>${m.name}</option>`).join("")}<option value="none">Sin melodía</option></select></div>
