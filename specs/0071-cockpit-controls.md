@@ -76,6 +76,22 @@ Not used, on purpose: a UI framework (the pages must stay one self-contained
 file that works from `file://`), a global event bus (one `subscribe` is
 enough), classes with inheritance (plain functions and data).
 
+## 3b. Melody presets and the Avanzado drawer
+
+- A **preset is data**: `{ id, name, bpm, scale, phrases, instrumentByRole, attackMs }`
+  in a table, validated by the same schema as the controls. The eight archetypes
+  of `docs/research-calm-music.md` are the first rows (Nana lenta, Piano nocturno,
+  Pulso de estudio, Pad estático, Campanillas lentas, Respiración, Ruido suave,
+  Silencio con eventos raros). The existing `SCENE.melody` hook already takes
+  fixed phrases (SPEC-0067); presets feed it.
+- Choosing a preset sets its values through `state.set`; the **Avanzado** drawer
+  shows the same values per role and lets the owner override any of them. A
+  config saved with overrides restores them.
+- **Safety defaults** are enforced in the engine, not only in the UI: minimum
+  attack, minimum fade-in, a volume ceiling per scene (a config cannot exceed
+  it), noise off by default and not offered in a baby preset, an optional sleep
+  timer. A fixed notice states that this is not therapy.
+
 ## 4. Saved configurations (trust boundary)
 
 `localStorage` is **untrusted input**: another page on the same origin, an old
@@ -126,10 +142,12 @@ version of this app or the user's own editing can leave anything there.
 
 ## 7. Phases
 
+0. **Phase 0 — the research** (done, `docs/research-calm-music.md`).
 1. **Phase 1 — the mockup** (done, `mockups/0071-cabina.html`): approved by the owner or changed.
 2. **Phase 2 — the core**: `schema.js`, `state.js`, `store.js` with their tests, no UI change.
 3. **Phase 3 — the deck on foco**: the cockpit view and `SCENE.modules` for the focus scene, with «Mis configs».
-4. **Phase 4 — the other four scenes** move to the deck; the old panel is removed.
+4. **Phase 4 — melody presets and the Avanzado drawer**, with the safety defaults and their tests.
+5. **Phase 5 — the other four scenes** move to the deck; the old panel is removed.
 
 Each phase is its own PR of 100–400 lines.
 

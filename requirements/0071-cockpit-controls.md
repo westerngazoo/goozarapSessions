@@ -41,6 +41,15 @@ making the state visible at a glance are the goal.
 6. The deck works from `file://` and at phone width.
 7. The scene engine's audio and drawing are unchanged.
 
+8. **Melody presets.** Besides the granular controls, a «Melodía» choice offers
+   a few ready-made calm melodies (archetypes in `docs/research-calm-music.md`);
+   choosing one is enough, no other setting is needed.
+9. **Granular instruments, optional.** A closed «Avanzado» drawer lets the owner
+   pick the instrument per role; it is saved in «Mis configs» like any control.
+10. **Safe by default.** Attacks ≥ 50 ms, a fade-in of ≥ 10 s, no lyrics or
+    sudden accents, noise off, a volume ceiling, and an optional sleep timer;
+    the scene says plainly that it is not therapy.
+
 ## 4. Out of scope
 
 The Akademos app (another repository); new scenes; changes to the sound.
