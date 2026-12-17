@@ -15,18 +15,21 @@ mod error;
 mod harmony;
 mod knobs;
 mod rng;
+mod style;
 
 pub use error::StudyError;
 pub use knobs::StudyKnobs;
+pub use style::{KickLevel, StudyStyle};
 
 use gooz_dsp::{HighPass, LowPass, mix_wrapped, stage_loudness};
 use gooz_ratio::{Pattern, Swing, Tempo};
 
 use crate::bass::{Bass808, BassNote, render_808};
-use crate::drums::{DrumKind, render_hit};
+use crate::drums::{DrumKind, render_hit, render_soft_kick};
 use crate::string::KarplusString;
 use harmony::{Chord, KEYS_HZ, PROGRESSIONS, fold, root_hz, voicing};
 use rng::Rng;
+use style::Shape;
 
 /// The most bars one loop may have: bounds the allocation (32 bars at 68 BPM
 /// are 113 s — ≈ 87 MB of `f32` at 192 kHz, ≈ 10 MB at 22.05 kHz).
@@ -100,9 +103,6 @@ const BASS_THREE: [(u32, bool, f64); 3] = [(0, false, 7.0), (6, true, 4.5), (11,
 const FIFTH: f64 = 1.5;
 
 /// Drums: the snare laid back, accents on the beat, a little humanisation.
-const SNARE_ONSETS: u32 = 2;
-const SNARE_ROTATE: i64 = 4;
-const HAT_ROTATE: i64 = 2;
 /// How late each lane (kick, snare, hat) plays: the snare laid back 12 ms.
 const LANE_LAG_SECS: [f64; 3] = [0.0, 0.012, 0.0];
 const OFF_BEAT_ACCENT: f64 = 0.75;
@@ -131,6 +131,9 @@ const HUMANISE: f64 = 0.08;
 #[derive(Debug, Clone)]
 pub struct StudyLoop {
     knobs: StudyKnobs,
+    /// What the style fixes beyond the knobs (lanes, bass, chord steps).
+    shape: Shape,
+    kick: KickLevel,
     swing: Swing,
     sample_rate: u32,
     bars: u32,
@@ -170,7 +173,40 @@ impl StudyLoop {
         bars: u32,
         sample_rate: u32,
     ) -> Result<StudyLoop, StudyError> {
-        let knobs = StudyKnobs::for_energy(energy)?;
+        StudyLoop::new_styled(
+            StudyStyle::Lofi,
+            energy,
+            KickLevel::Normal,
+            seed,
+            bars,
+            sample_rate,
+        )
+    }
+
+    /// As [`StudyLoop::new`], in `style` and with the kick at `kick`
+    /// (SPEC-0070). `new` is exactly `new_styled(Lofi, …, Normal, …)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`StudyLoop::new`].
+    ///
+    /// ```
+    /// use gooz_synth::{KickLevel, StudyLoop, StudyStyle};
+    ///
+    /// let lp = StudyLoop::new_styled(StudyStyle::MinimalTechno, 0.5, KickLevel::Soft, 1, 4, 22_050)?;
+    /// assert_eq!(lp.knobs().kick_onsets, 4);
+    /// # Ok::<(), gooz_synth::StudyError>(())
+    /// ```
+    pub fn new_styled(
+        style: StudyStyle,
+        energy: f32,
+        kick: KickLevel,
+        seed: u64,
+        bars: u32,
+        sample_rate: u32,
+    ) -> Result<StudyLoop, StudyError> {
+        let knobs = StudyKnobs::for_style(style, energy)?;
+        let shape = style.shape();
         if bars == 0 || bars > MAX_BARS {
             return Err(StudyError::InvalidBars);
         }
@@ -182,23 +218,31 @@ impl StudyLoop {
         let mut rng = Rng::new(seed);
         let progression = &PROGRESSIONS[rng.below(PROGRESSIONS.len())];
         let key_hz = KEYS_HZ[rng.below(KEYS_HZ.len())];
+        let kick_hit = match kick {
+            KickLevel::Soft => render_soft_kick(sample_rate),
+            _ => render_hit(DrumKind::Kick, sample_rate),
+        };
+        let snare = shape
+            .snare
+            .map_or(Ok(Pattern::euclidean(0, STEPS)?), |lane| {
+                Pattern::euclidean(lane.onsets, STEPS).map(|p| p.rotate(lane.rotate))
+            })?;
         let lanes = [
             (
-                render_hit(DrumKind::Kick, sample_rate),
-                Pattern::euclidean(knobs.kick_onsets, STEPS)?,
+                kick_hit,
+                Pattern::euclidean(knobs.kick_onsets, STEPS)?.rotate(shape.kick.rotate),
             ),
-            (
-                render_hit(DrumKind::Snare, sample_rate),
-                Pattern::euclidean(SNARE_ONSETS, STEPS)?.rotate(SNARE_ROTATE),
-            ),
+            (render_hit(DrumKind::Snare, sample_rate), snare),
             (
                 render_hit(DrumKind::HiHat, sample_rate),
-                Pattern::euclidean(knobs.hat_onsets, STEPS)?.rotate(HAT_ROTATE),
+                Pattern::euclidean(knobs.hat_onsets, STEPS)?.rotate(shape.hat.rotate),
             ),
         ];
         Ok(StudyLoop {
             swing: Swing::new(knobs.swing)?,
             knobs,
+            shape,
+            kick,
             sample_rate,
             bars,
             next_bar: 0,
@@ -303,10 +347,10 @@ impl StudyLoop {
     fn keys_and_melody(&mut self, bar: u32, chord: &Chord) -> Result<(), StudyError> {
         let k = self.knobs;
         let tones = voicing(self.key_hz, chord, k.max_complexity, KEYS_LO_HZ)?;
-        let hits: &[u32] = if k.chord_hits >= 2 {
-            &[0, SECOND_HIT_STEP]
-        } else {
-            &[0]
+        let hits: &[u32] = match self.shape.chord_steps {
+            Some(steps) => steps,
+            None if k.chord_hits >= 2 => &[0, SECOND_HIT_STEP],
+            None => &[0],
         };
         let strum = k.strum_secs;
         let bar_end = f64::from(bar + 1) * self.bar_secs;
@@ -362,10 +406,11 @@ impl StudyLoop {
     fn bass(&mut self, bar: u32, chord: &Chord) -> Result<(), StudyError> {
         let root = fold(root_hz(self.key_hz, chord)?, BASS_LO_HZ);
         let fifth = fold(root * FIFTH, BASS_LO_HZ);
-        let pattern: &[(u32, bool, f64)] = match self.knobs.bass_notes {
-            0 | 1 => &BASS_ONE,
-            2 => &BASS_TWO,
-            _ => &BASS_THREE,
+        let pattern: &[(u32, bool, f64)] = match (self.shape.bass, self.knobs.bass_notes) {
+            (Some(own), _) => own,
+            (None, 0 | 1) => &BASS_ONE,
+            (None, 2) => &BASS_TWO,
+            (None, _) => &BASS_THREE,
         };
         let bar_start = f64::from(bar) * self.bar_secs;
         let bar_end = bar_start + self.bar_secs;
@@ -396,6 +441,10 @@ impl StudyLoop {
                 }
                 let accent = if step % 4 == 0 { 1.0 } else { OFF_BEAT_ACCENT };
                 let human = 1.0 + HUMANISE * self.rng.signed();
+                // Off still draws, so the other parts keep their variation.
+                if lane == 0 && self.kick == KickLevel::Off {
+                    continue;
+                }
                 let t = self.step_secs(bar, step)? + lag;
                 let at = self.sample_at(t);
                 mix_wrapped(
@@ -438,4 +487,35 @@ pub fn study_loop(
     sample_rate: u32,
 ) -> Result<Vec<f32>, StudyError> {
     StudyLoop::new(energy, seed, bars, sample_rate)?.finish()
+}
+
+/// [`study_loop`] in a `style` (minimal techno, chill cumbia, …) with the
+/// kick at `kick` (off, soft, normal); same length rule, loudness, seam and
+/// determinism. `study_loop_styled(Lofi, e, Normal, …)` is bit-identical to
+/// [`study_loop`] (SPEC-0070 AC1).
+///
+/// # Errors
+///
+/// As [`StudyLoop::new`].
+///
+/// ```
+/// use gooz_synth::{KickLevel, StudyError, StudyStyle, study_loop_styled};
+///
+/// let techno = study_loop_styled(StudyStyle::MinimalTechno, 0.3, KickLevel::Soft, 1, 2, 22_050)?;
+/// assert!(techno.iter().all(|s| s.is_finite()));
+/// assert_eq!(
+///     study_loop_styled(StudyStyle::Lofi, 1.5, KickLevel::Off, 1, 2, 22_050),
+///     Err(StudyError::InvalidEnergy)
+/// );
+/// # Ok::<(), StudyError>(())
+/// ```
+pub fn study_loop_styled(
+    style: StudyStyle,
+    energy: f32,
+    kick: KickLevel,
+    seed: u64,
+    bars: u32,
+    sample_rate: u32,
+) -> Result<Vec<f32>, StudyError> {
+    StudyLoop::new_styled(style, energy, kick, seed, bars, sample_rate)?.finish()
 }

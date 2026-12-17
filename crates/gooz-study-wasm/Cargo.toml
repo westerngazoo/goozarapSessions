@@ -1,0 +1,14 @@
+[package]
+name = "gooz-study-wasm"
+description = "WebAssembly bridge: gooz-synth's study loop (lofi, minimal techno, chill cumbia) for the refuge scenes (R-0069)"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[lib]
+# cdylib: the .wasm module for the browser; rlib: host tests call the same functions.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+gooz-synth.workspace = true

@@ -176,6 +176,9 @@ dinosaurs outside, a war trench, a wormhole portal.
 | R-0064 | 3-D faceted asteroids in the ship: seeded 80-face rocks drawn by motoreel in WebAssembly with stable faceted tones, flat drawing as fallback ([ADR-005](docs/adr/ADR-005-motoreel-3d-objects.md), accepted) | SPEC-0064 | Done |
 | R-0065 | The ship's cabin, sleek: smooth dark panels, strip lights, a sloping console with touch panels, and a music tablet in place of the gramophone (ship only) | SPEC-0065 | Done |
 | R-0066 | Focus: a fifth refuge scene, a rainy room for reading, maths and coding where nothing sudden happens (steady rain, soft music, still picture) and a visible time disc with work and rest blocks you start | SPEC-0066 | Draft |
+| R-0068 | Classical pieces: public-domain works (composer's life + 100 years over) written as data and played by our own instruments in the focus scene, never from a recording | SPEC-0068 | In progress |
+| R-0070 | Study loop styles: minimal techno and chill cumbia beside the lofi, and a kick you can turn off or soften; additive API, the lofi unchanged | SPEC-0070 | In progress |
+| R-0069 | The study loop (Akademos' lofi bed) in the focus scene: a small wasm module over `gooz_synth::study_loop`, with Calma ↔ Energía and «Otra», off until chosen | SPEC-0069 | In progress |
 | R-0071 | The cockpit: one modern control deck for every scene (ship-console modules, lit controls) with named saved configurations; the scene declares controls as data | SPEC-0071 | Draft |
 
 **Depends on:** R-0044 (inside bed, stereo), R-0045 (warp and rumble primitives),

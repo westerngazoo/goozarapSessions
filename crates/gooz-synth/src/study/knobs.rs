@@ -2,6 +2,7 @@
 //! (R-0057 §3, SPEC-0057 §2.7).
 
 use crate::study::error::StudyError;
+use crate::study::style::StudyStyle;
 
 /// Tempo at calma and at energía, BPM.
 const BPM: (f64, f64) = (68.0, 86.0);
@@ -114,5 +115,32 @@ impl StudyKnobs {
             strum_secs: lerp(STRUM_SECS),
             drum_levels: DRUM_LEVELS.map(|range| lerp(range) as f32),
         })
+    }
+
+    /// The knobs for `energy` in `style`: the lofi mapping, moved to the
+    /// style's tempo, swing, tension, melody density and brightness, with the
+    /// style's own kick, hat and bass counts (SPEC-0070 §2). `Lofi` is exactly
+    /// [`StudyKnobs::for_energy`].
+    ///
+    /// # Errors
+    ///
+    /// [`StudyError::InvalidEnergy`], as [`StudyKnobs::for_energy`].
+    ///
+    /// ```
+    /// use gooz_synth::{StudyKnobs, StudyStyle};
+    ///
+    /// let techno = StudyKnobs::for_style(StudyStyle::MinimalTechno, 0.0)?;
+    /// assert_eq!((techno.bpm, techno.kick_onsets), (118.0, 4));
+    /// assert_eq!(
+    ///     StudyKnobs::for_style(StudyStyle::Lofi, 0.5)?,
+    ///     StudyKnobs::for_energy(0.5)?
+    /// );
+    /// assert!(StudyKnobs::for_style(StudyStyle::CumbiaChill, 2.0).is_err());
+    /// # Ok::<(), gooz_synth::StudyError>(())
+    /// ```
+    pub fn for_style(style: StudyStyle, energy: f32) -> Result<StudyKnobs, StudyError> {
+        let mut knobs = StudyKnobs::for_energy(energy)?;
+        style.apply(&mut knobs, f64::from(energy));
+        Ok(knobs)
     }
 }
