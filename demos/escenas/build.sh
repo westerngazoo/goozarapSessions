@@ -9,6 +9,8 @@
 #    so each page works from file:// and from a published link, with no fetch. A scene that contains
 #    the "__GOOZ_FACETS_B64__" marker gets the 3-D module there; other scenes are written as before.
 #
+# A scene that contains the "/*__PIECES__*/" marker gets the piece parser and piezas/*.txt there (R-0068).
+#
 # Usage: demos/escenas/build.sh   →   demos/escenas/dist/<scene>.html
 set -euo pipefail
 
@@ -32,15 +34,16 @@ if command -v node >/dev/null 2>&1; then
     check(process.argv[1], ["gp_init", "gp_add_voice", "gp_schedule", "gp_render", "gp_output", "gp_now"]);
     check(process.argv[2], ["gf_init", "gf_spawn", "gf_clear", "gf_poses", "gf_render", "gf_polygons", "gf_polygons_len"]);
   ' "$WASM" "$FACETS"
+  node --test "$HERE/piezas/parser.test.js" >/dev/null || { echo "piece tests failed: run node --test demos/escenas/piezas/parser.test.js" >&2; exit 1; }
 else
-  echo "node not found: skipping the export check" >&2
+  echo "node not found: skipping the export and piece checks" >&2
 fi
 
 mkdir -p "$HERE/dist"
 for SCENE in "$HERE"/*.js; do
   NAME="$(basename "$SCENE" .js)"
   python3 - "$HERE/engine.html" "$SCENE" "$WASM" "$WORKLET" "$HERE/dist/$NAME.html" "$FACETS" <<'PY'
-import base64, json, re, sys
+import base64, json, pathlib, re, sys
 page, scene, wasm, worklet, out, facets = sys.argv[1:]
 html = open(page, encoding="utf-8").read()
 code = open(scene, encoding="utf-8").read()
@@ -52,6 +55,10 @@ if code.count(facets_marker) > 1:
     sys.exit(f"marker {facets_marker} may appear at most once in {scene}")
 if facets_marker in code:
     code = code.replace(facets_marker, json.dumps(base64.b64encode(open(facets, "rb").read()).decode()))
+if "/*__PIECES__*/" in code:  # R-0068: the pure parser and every piece's text, inlined
+    here = pathlib.Path(page).parent / "piezas"
+    texts = {f.stem: f.read_text(encoding="utf-8") for f in sorted(here.glob("*.txt"))}
+    code = code.replace("/*__PIECES__*/", (here / "parser.js").read_text(encoding="utf-8") + "\nconst PIECE_TEXTS = " + json.dumps(texts) + ";")
 name = re.search(r'^\s*name:\s*"([^"]+)"', code, re.M)
 if not name:
     sys.exit(f"{scene}: SCENE.name not found")
