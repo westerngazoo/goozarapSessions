@@ -37,6 +37,7 @@ if command -v node >/dev/null 2>&1; then
     check(process.argv[2], ["gf_init", "gf_spawn", "gf_clear", "gf_poses", "gf_render", "gf_polygons", "gf_polygons_len"]);
     check(process.argv[3], ["gs_loop", "gs_error", "gs_output"]);
   ' "$WASM" "$FACETS" "$STUDY"
+  node --test "$HERE/cockpit/core.test.js" >/dev/null || { echo "cockpit tests failed: run node --test demos/escenas/cockpit/core.test.js" >&2; exit 1; }
   node --test "$HERE/piezas/parser.test.js" >/dev/null || { echo "piece tests failed: run node --test demos/escenas/piezas/parser.test.js" >&2; exit 1; }
 else
   echo "node not found: skipping the export and piece checks" >&2

@@ -153,7 +153,7 @@ Each phase is its own PR of 100–400 lines.
 
 ## 8. Results
 
-Not yet run (mockup only).
+Phase 2 (2026-12-17): `demos/escenas/cockpit/{schema,state,store}.js` and `core.test.js`, 15 tests passing under `node --test`: valid and invalid values of each kind, malformed declarations, notify-once, unsubscribe, a throwing subscriber, snapshot/restore round trip, restore of unknown ids, wrong types and non-objects, the volume ceiling, store save/load/remove, name limits and the 24-config cap, corrupt JSON, a newer version, a huge list, bad entries skipped, and a throwing storage. `build.sh` runs them. No UI change yet (phase 3). Still not run: the browser checks (§6.3-4) and the owner's verdict.
 
 ## Changelog
 
