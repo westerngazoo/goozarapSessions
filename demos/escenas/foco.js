@@ -317,3 +317,61 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     rms: () => { if (!an) { an = ctx.createAnalyser(); an.fftSize = 2048; master.connect(an); buf = new Float32Array(2048); } an.getFloatTimeDomainData(buf); let q = 0; for (const x of buf) q += x * x; return Math.sqrt(q / buf.length); },
   };
 }
+
+/* ---------- the cockpit deck (R-0071 / SPEC-0071): the focus scene's controls, declared as data ----------
+   Each control names the old element it drives (`legacy`), so audio and drawing are unchanged. Runs after the engine has set its defaults. */
+setTimeout(() => {
+  const storage = { getItem: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem: (k, v) => localStorage.setItem(k, v) };
+  const CAP = { sinfonia: "Blues", clasicas: "Piano clásico", estudio: "Estudio" };
+  mountCockpit({
+    doc: document, storage, afterEl: document.querySelector(".frame"),
+    config: {
+      scene: "foco",
+      hide: [".panel"],
+      controls: [
+        { id: "vol", kind: "range", min: 0, max: 1, def: 0.5, ceiling: 0.8, label: "Volumen general", fmt: "pct", legacy: "#focoVol" },   /* ceiling: a saved config never restores a louder master */
+        { id: "music", kind: "range", min: 0, max: 1, def: 0.7, label: "Música", fmt: "pct", legacy: "#vMusic" },
+        { id: "rain", kind: "range", min: 0, max: 1, def: 0.5, label: "Lluvia", fmt: "pct", legacy: "#vChaos" },
+        { id: "window", kind: "range", min: 0, max: 1, def: 0.1, label: "Ventana", fmt: "pct", legacy: "#vWall" },
+        { id: "noiseLevel", kind: "range", min: 0, max: 1, def: 0.35, ceiling: 0.6, label: "Ruido", fmt: "pct", legacy: "#vNoise" },
+        { id: "noise", kind: "choice", options: ["off", "white", "pink", "brown"], optionLabels: { off: "Sin ruido", white: "Blanco", pink: "Rosa", brown: "Café" }, def: "off", label: "Ruido de fondo", legacy: 'input[name="noise"]' },
+        { id: "binaural", kind: "toggle", def: false, label: "Binaural", legacy: "#bin" },
+        { id: "mode", kind: "choice", options: ["sinfonia", "clasicas", "estudio"], optionLabels: CAP, def: "sinfonia", label: "Música", legacy: "#focoMus" },
+        { id: "melody", kind: "choice", options: ["auto", ...MELODIES.map((m) => m.name), "none"], optionLabels: { auto: "Cambia", none: "Sin melodía" }, def: "auto", label: "Melodía", legacy: "#focoMel" },
+        { id: "style", kind: "choice", options: ["0", "1", "2"], optionLabels: { 0: "Lofi", 1: "Minimal techno", 2: "Cumbia chill" }, def: "0", label: "Estilo", legacy: "#focoStyle" },
+        { id: "energy", kind: "range", min: 0, max: 4, step: 1, def: 1, label: "Calma ↔ Energía", legacy: "#focoEnergy" },
+        { id: "kick", kind: "choice", options: ["0", "1", "2"], optionLabels: { 0: "Sin kick", 1: "Suave", 2: "Normal" }, def: "2", label: "Kick", legacy: "#focoKick" },
+        { id: "work", kind: "choice", options: ["15", "25", "45", "50"], optionLabels: { 15: "15 min", 25: "25 min", 45: "45 min", 50: "50 min" }, def: "25", label: "Trabajo", legacy: "#focoWork" },
+        { id: "rest", kind: "choice", options: ["5", "10", "15"], optionLabels: { 5: "5 min", 10: "10 min", 15: "15 min" }, def: "5", label: "Descanso", legacy: "#focoRest" },
+        { id: "chime", kind: "toggle", def: true, label: "Campanita", legacy: "#focoChime" },
+      ],
+      modules: [
+        { title: "Mezcla", items: [
+          { type: "knob", control: "vol" },
+          { type: "faders", controls: ["music", "rain", "window", "noiseLevel"] },
+          { type: "buttons", control: "noise" },
+          { type: "toggles", controls: ["binaural"] },
+          { type: "actions", actions: [{ label: "Pausar", target: "#pause", mirror: true }, { label: SCENE.sleep.label, target: "#pause + .ctl" }] },
+        ] },
+        { title: "Música", items: [
+          { type: "buttons", control: "mode" },
+          { type: "buttons", control: "melody", title: "Melodía (blues)", showWhen: { control: "mode", equals: "sinfonia" } },
+          { type: "buttons", control: "style", title: "Estilo", showWhen: { control: "mode", equals: "estudio" } },
+          { type: "steps", control: "energy", ends: ["calma", "energía"], showWhen: { control: "mode", equals: "estudio" } },
+          { type: "buttons", control: "kick", title: "Kick", showWhen: { control: "mode", equals: "estudio" } },
+          { type: "actions", actions: [{ label: "↻ Otra", target: "#focoOtra" }], showWhen: { control: "mode", equals: "estudio" } },
+        ] },
+        { title: "Tiempo", items: [
+          { type: "buttons", control: "work", title: "Trabajo" },
+          { type: "buttons", control: "rest", title: "Descanso" },
+          { type: "toggles", controls: ["chime"] },
+          { type: "actions", actions: [{ label: "▶ Empezar bloque", target: "#focoGo", primary: true, mirror: true }] },
+        ] },
+      ],
+      bay: [
+        { label: "Instrumentos", section: "h-inst" }, { label: "Fourier", section: "h-scope" }, { label: "Grabar", section: "h-rec" },
+        { label: "Afuera", section: "h-out" }, { label: "Lo que suena", section: "h-music" },
+      ],
+    },
+  });
+}, 0);
