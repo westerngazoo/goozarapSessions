@@ -38,7 +38,7 @@ pub enum StudyStyle {
 pub enum KickLevel {
     /// No kick.
     Off,
-    /// A rounded kick: a slower attack, no beater click, at most 60 % of the
+    /// A rounded kick: the same thump with a 10 ms fade-in, at most 60 % of the
     /// normal peak.
     Soft,
     /// The R-0057 kick.
