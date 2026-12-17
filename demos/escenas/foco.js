@@ -18,6 +18,7 @@ const SCENE = {
   defaults: { preset: "sueno", chaos: 0.5, wall: 0.1 },
   calm: true,   /* engine: no record crackle, an even touch on the beat */
   melody: (bar, pos, chorus) => melodyAt(bar, pos, chorus),
+  music: (until) => musicTick(until),   /* classical mode takes over from the blues */
   volume: () => volLevel * volLevel,   /* overall level after the limiter, squared so the slider feels even */
   /* A small quiet room: short, soft reverb. */
   room: { rt: 0.5, seed: 61, early: [[6, -10], [10, -13], [15, -16]], lowpass: 5000, wet: 0.2 },
@@ -41,6 +42,30 @@ function buildWorld() {
   const hp = filt("highpass", 450), lp = filt("lowpass", 6500); rainG = gain(0);
   for (const [secs, seed] of [[10, 71], [13.7, 73]]) { const n = ctx.createBufferSource(); n.buffer = colouredNoise("pink", secs, seed); n.loop = true; n.connect(hp); n.start(); }
   hp.connect(lp); lp.connect(rainG); rainG.connect(outTap(0.5, 1, 0.12));
+}
+
+/* ---------- classical pieces (R-0068): public-domain scores played live by the piano ---------- */
+/*__PIECES__*/
+const PIECES = Object.values(PIECE_TEXTS).map((text) => { const piece = parsePiece(text); return { piece, notes: unfold(piece) }; });
+let musicMode = "sinfonia", run = null;
+const GAP_S = 6;   /* silence between one pass of the piece and the next */
+/* Schedules the notes that start before `until` (audio-clock seconds). Returns true while in classical mode. */
+function musicTick(until) {
+  if (musicMode !== "clasicas") { run = null; return false; }
+  const now = ctx.currentTime;
+  if (!run || (run.next >= run.p.notes.length && now > run.endAt + GAP_S)) {
+    const p = PIECES[run ? (run.idx + 1) % PIECES.length : 0], six = 60 / p.piece.tempo / 4;
+    run = { p, idx: PIECES.indexOf(p), six, t0: now + 0.3, next: 0, bar: 0, endAt: now + 0.3 + Math.max(...p.notes.map((n) => n.s + n.len)) * six };
+  }
+  while (run.next < run.p.notes.length) {
+    const n = run.p.notes[run.next], t = run.t0 + n.s * run.six;
+    if (t > until) break;
+    run.next++;
+    if (t < now - 0.1) continue;   /* the page was asleep: skip what is already past, never burst */
+    if (n.bar !== run.bar) { run.bar = n.bar; visual.push({ kind: "chord", t, text: `Compás ${n.bar} · ${run.p.piece.title} · ${run.p.piece.composer.split(" (")[0]}` }); }
+    play("alberti", 440 * Math.pow(2, (n.midi - 69) / 12), t, n.len * run.six, { vel: n.hand === "right" ? 0.85 : 0.65 }, "piano");
+  }
+  return true;
 }
 
 /* ---------- melodies: slow, repeating phrases, no leaps, no blue notes ----------
@@ -73,6 +98,7 @@ blocksBox.innerHTML = `<h2 id="h-foco">Bloques de tiempo</h2>
   <div class="row"><label for="focoVol">Volumen general</label><input id="focoVol" type="range" min="0" max="1" step="0.01" value="${volLevel}"><output id="oFocoVol">${Math.round(volLevel * 100)}%</output></div>
   <div class="irow"><label for="focoWork">Trabajo</label><select id="focoWork"><option value="15">15 min</option><option value="25" selected>25 min</option><option value="45">45 min</option><option value="50">50 min</option></select></div>
   <div class="irow"><label for="focoRest">Descanso</label><select id="focoRest"><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></div>
+  <div class="irow"><label for="focoMus">Música</label><select id="focoMus"><option value="sinfonia" selected>Sinfonía blues</option><option value="clasicas">Clásicas (piano)</option></select></div>
   <div class="irow"><label for="focoMel">Melodía</label><select id="focoMel"><option value="auto" selected>Cambia cada vuelta</option>${MELODIES.map((m) => `<option>${m.name}</option>`).join("")}<option value="none">Sin melodía</option></select></div>
   <label class="toggle"><input id="focoChime" type="checkbox" checked> Campanita suave al terminar cada bloque</label>
   <button class="ctl" id="focoGo" type="button">Empezar bloque</button>
@@ -82,6 +108,7 @@ $("focoVol").addEventListener("input", (e) => {
   volLevel = +e.target.value; $("oFocoVol").textContent = Math.round(volLevel * 100) + "%";
   if (userVol) userVol.gain.setTargetAtTime(volLevel * volLevel, ctx.currentTime, 0.05);
 });
+$("focoMus").addEventListener("change", (e) => { musicMode = e.target.value; run = null; });
 $("focoMel").addEventListener("change", (e) => { melodyChoice = e.target.value; });
 const goBtn = $("focoGo");
 function startPhase(kind, t) { phase = kind; phaseStart = t; phaseTotal = 60 * +$(kind === "work" ? "focoWork" : "focoRest").value; }
@@ -213,6 +240,7 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     skip: (s) => { phaseStart -= s; },
     drops: () => drops.length,
     melody: () => melodyChoice,
+    piece: () => run && { title: run.p.piece.title, next: run.next, of: run.p.notes.length, bar: run.bar },
     rms: () => { if (!an) { an = ctx.createAnalyser(); an.fftSize = 2048; master.connect(an); buf = new Float32Array(2048); } an.getFloatTimeDomainData(buf); let q = 0; for (const x of buf) q += x * x; return Math.sqrt(q / buf.length); },
   };
 }
