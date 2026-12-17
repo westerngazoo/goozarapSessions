@@ -1,6 +1,6 @@
 # SPEC-0069 — The study loop as a WebAssembly module for the scenes
 
-- **Status:** Draft
+- **Status:** In progress (ear pending)
 - **Realizes:** R-0069
 - **Author:** Claude (owner: Gustavo Delgadillo)
 - **Created:** 2026-12-16
@@ -62,7 +62,9 @@ Run 2026-12-16 (crate and build; the scene's Estudio mode is the next PR):
 1. `cargo test -p gooz-study-wasm`: length of 8 bars at 77 BPM exact, finite and under −3 dBFS, same seed → same loop and another differs, seam ≤ largest inner step for the three styles, six bad inputs give 0 and their code, a good call clears it.
 2. `build.sh` builds the module and passes its export check (`gs_loop`, `gs_error`, `gs_output`); the marker `"__GOOZ_STUDY_B64__"` is replaced only in scenes that contain it (none yet).
 
-Not yet run: steps 3 and 4 (browser, ear).
+3. Browser, silent (zero-gain destination, `?debug=1`): Estudio starts one looping source (26.48 s = 8 bars at 72.5 BPM); a style change (16.07 s, techno), the energy at 4 (15.48 s), «Otra» (new seed) each swap with no console or page errors; leaving the mode stops the source. The other four pages do not contain the module.
+
+Not yet run: the owner's ear (step 4); how long a render blocks the page on a phone; the crossfade heard.
 
 ## 5. Open questions
 

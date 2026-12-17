@@ -48,9 +48,70 @@ function buildWorld() {
 /*__PIECES__*/
 const PIECES = Object.values(PIECE_TEXTS).map((text) => { const piece = parsePiece(text); return { piece, notes: unfold(piece) }; });
 let musicMode = "sinfonia", run = null;
+
+/* ---------- the study loop (R-0069 / SPEC-0069): gooz_synth::study_loop in WebAssembly ----------
+   An 8-bar seamless loop (lofi, minimal techno or chill cumbia) played looped; a new style, energy, kick
+   or «Otra» renders a second loop and crossfades from the next bar line. Leaving the mode fades out. */
+const STUDY_B64 = "__GOOZ_STUDY_B64__";
+const STUDY_RATE = 22050, STUDY_BARS = 8, STUDY_XFADE = 1.4, STUDY_FADE_IN = 1.5, STUDY_FADE_OUT = 1.5;
+const studyOpt = { style: 0, energy: 1, kick: 1, seed: (Math.random() * 4294967296) >>> 0 };   /* energy 0..4 → 0, .25 .. 1 */
+let studyWasm = null, studyLoading = false, studyBusy = false, studyCur = null, studyTimer = 0;
+async function studyLoad() {
+  if (studyWasm || studyLoading) return;
+  studyLoading = true;
+  try {
+    const bin = Uint8Array.from(atob(STUDY_B64), (c) => c.charCodeAt(0));
+    studyWasm = (await WebAssembly.instantiate(bin, {})).instance.exports;
+  } catch (e) { console.error("study loop module failed", e); }
+  studyLoading = false;
+}
+/* Renders the loop for studyOpt into an AudioBuffer, or null (and a console error) on failure. */
+function studyRender() {
+  const x = studyWasm, o = studyOpt;
+  const len = x.gs_loop(o.style, o.energy / 4, o.kick, o.seed, STUDY_BARS, STUDY_RATE);
+  if (!len) { console.error("study loop error code", x.gs_error()); return null; }
+  const buf = ctx.createBuffer(1, len, STUDY_RATE);
+  buf.copyToChannel(new Float32Array(x.memory.buffer, x.gs_output(), len).slice(), 0);   /* copy at once: the next gs_loop reuses it */
+  return buf;
+}
+const STUDY_NAMES = ["lofi", "minimal techno", "cumbia chill"];
+/* Starts the first loop, or crossfades to a fresh one on the next bar line. */
+async function studySwap() {
+  if (studyBusy || !ctx) return;
+  studyBusy = true;
+  try {
+    await studyLoad();
+    if (!studyWasm || musicMode !== "estudio") return;
+    await new Promise((r) => setTimeout(r, 0));   /* let the page paint before the render */
+    const buf = studyRender();
+    if (!buf) return;
+    const now = ctx.currentTime, cur = studyCur;
+    const bar = buf.duration / STUDY_BARS;
+    const into = cur ? (((now - cur.t0) % cur.bar) + cur.bar) % cur.bar : 0;   /* how far into the current bar */
+    const t = cur ? now + 0.05 + (cur.bar - into) % cur.bar : now + 0.1;
+    const src = ctx.createBufferSource(), gn = ctx.createGain();
+    src.buffer = buf; src.loop = true; src.connect(gn); gn.connect(musicBus);
+    gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(1, t + (cur ? STUDY_XFADE : STUDY_FADE_IN));
+    src.start(t);
+    if (cur) { cur.gain.gain.setValueAtTime(1, t); cur.gain.gain.linearRampToValueAtTime(0, t + STUDY_XFADE); cur.src.stop(t + STUDY_XFADE + 0.05); }
+    studyCur = { src, gain: gn, t0: t, bar };
+    visual.push({ kind: "chord", t, text: `Estudio · ${STUDY_NAMES[studyOpt.style]} · energía ${studyOpt.energy}/4` });
+  } finally { studyBusy = false; }
+}
+/* Keeps the loop in step with the mode: called from the music tick. */
+function studyTick() {
+  if (musicMode === "estudio") { if (!studyCur && !studyBusy) studySwap(); return; }
+  if (studyCur) {   /* left the mode: fade out and stop */
+    const now = ctx.currentTime, c = studyCur; studyCur = null;
+    c.gain.gain.cancelScheduledValues(now); c.gain.gain.setValueAtTime(c.gain.gain.value, now);
+    c.gain.gain.linearRampToValueAtTime(0, now + STUDY_FADE_OUT); c.src.stop(now + STUDY_FADE_OUT + 0.05);
+  }
+}
 const GAP_S = 6;   /* silence between one pass of the piece and the next */
 /* Schedules the notes that start before `until` (audio-clock seconds). Returns true while in classical mode. */
 function musicTick(until) {
+  studyTick();
+  if (musicMode === "estudio") { run = null; return true; }   /* the loop plays itself; the blues stays quiet */
   if (musicMode !== "clasicas") { run = null; return false; }
   const now = ctx.currentTime;
   if (!run || (run.next >= run.p.notes.length && now > run.endAt + GAP_S)) {
@@ -98,7 +159,13 @@ blocksBox.innerHTML = `<h2 id="h-foco">Bloques de tiempo</h2>
   <div class="row"><label for="focoVol">Volumen general</label><input id="focoVol" type="range" min="0" max="1" step="0.01" value="${volLevel}"><output id="oFocoVol">${Math.round(volLevel * 100)}%</output></div>
   <div class="irow"><label for="focoWork">Trabajo</label><select id="focoWork"><option value="15">15 min</option><option value="25" selected>25 min</option><option value="45">45 min</option><option value="50">50 min</option></select></div>
   <div class="irow"><label for="focoRest">Descanso</label><select id="focoRest"><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></div>
-  <div class="irow"><label for="focoMus">Música</label><select id="focoMus"><option value="sinfonia" selected>Sinfonía blues</option><option value="clasicas">Clásicas (piano)</option></select></div>
+  <div class="irow"><label for="focoMus">Música</label><select id="focoMus"><option value="sinfonia" selected>Sinfonía blues</option><option value="clasicas">Clásicas (piano)</option><option value="estudio">Estudio (loop)</option></select></div>
+  <div id="focoStudy" hidden>
+    <div class="irow"><label for="focoStyle">Estilo</label><select id="focoStyle"><option value="0" selected>Lofi</option><option value="1">Minimal techno</option><option value="2">Cumbia chill</option></select></div>
+    <div class="row"><label for="focoEnergy">Calma ↔ Energía</label><input id="focoEnergy" type="range" min="0" max="4" step="1" value="${studyOpt.energy}"></div>
+    <div class="irow"><label for="focoKick">Kick</label><select id="focoKick"><option value="0">Sin kick</option><option value="1" selected>Suave</option><option value="2">Normal</option></select></div>
+    <button class="ctl" id="focoOtra" type="button">Otra</button>
+  </div>
   <div class="irow"><label for="focoMel">Melodía</label><select id="focoMel"><option value="auto" selected>Cambia cada vuelta</option>${MELODIES.map((m) => `<option>${m.name}</option>`).join("")}<option value="none">Sin melodía</option></select></div>
   <label class="toggle"><input id="focoChime" type="checkbox" checked> Campanita suave al terminar cada bloque</label>
   <button class="ctl" id="focoGo" type="button">Empezar bloque</button>
@@ -108,7 +175,12 @@ $("focoVol").addEventListener("input", (e) => {
   volLevel = +e.target.value; $("oFocoVol").textContent = Math.round(volLevel * 100) + "%";
   if (userVol) userVol.gain.setTargetAtTime(volLevel * volLevel, ctx.currentTime, 0.05);
 });
-$("focoMus").addEventListener("change", (e) => { musicMode = e.target.value; run = null; });
+$("focoMus").addEventListener("change", (e) => { musicMode = e.target.value; run = null; $("focoStudy").hidden = musicMode !== "estudio"; });
+const studyChanged = (delay = 0) => { clearTimeout(studyTimer); studyTimer = setTimeout(() => { if (musicMode === "estudio") studySwap(); }, delay); };
+$("focoStyle").addEventListener("change", (e) => { studyOpt.style = +e.target.value; studyChanged(); });
+$("focoEnergy").addEventListener("input", (e) => { studyOpt.energy = +e.target.value; studyChanged(400); });   /* wait for the slider to settle */
+$("focoKick").addEventListener("change", (e) => { studyOpt.kick = +e.target.value; studyChanged(); });
+$("focoOtra").addEventListener("click", () => { studyOpt.seed = (Math.random() * 4294967296) >>> 0; studyChanged(); });
 $("focoMel").addEventListener("change", (e) => { melodyChoice = e.target.value; });
 const goBtn = $("focoGo");
 function startPhase(kind, t) { phase = kind; phaseStart = t; phaseTotal = 60 * +$(kind === "work" ? "focoWork" : "focoRest").value; }
@@ -240,6 +312,7 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     skip: (s) => { phaseStart -= s; },
     drops: () => drops.length,
     melody: () => melodyChoice,
+    study: () => ({ mode: musicMode, playing: !!studyCur, loaded: !!studyWasm, ...studyOpt, secs: studyCur && studyCur.src.buffer.duration }),
     piece: () => run && { title: run.p.piece.title, next: run.next, of: run.p.notes.length, bar: run.bar },
     rms: () => { if (!an) { an = ctx.createAnalyser(); an.fftSize = 2048; master.connect(an); buf = new Float32Array(2048); } an.getFloatTimeDomainData(buf); let q = 0; for (const x of buf) q += x * x; return Math.sqrt(q / buf.length); },
   };
