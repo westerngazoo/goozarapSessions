@@ -1,0 +1,112 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabina de mando — maqueta (R-0071)</title>
+<style>
+:root{--bg:#07090c;--hull:#0e1218;--panel:#121923;--panel2:#171f2b;--line:#243042;--fg:#dbe4ef;--mut:#7d8ca1;--amber:#ffb23e;--cyan:#52d6e6;--green:#5be3a0;--red:#ff5a5a;--glow:0 0 12px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 500px at 50% -10%,#14202e,#07090c);color:var(--fg);font:14px/1.45 Inter,system-ui,sans-serif}
+.mono{font-family:ui-monospace,"IBM Plex Mono",monospace}
+.cockpit{max-width:1180px;margin:0 auto;padding:14px;display:grid;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
+.top b{color:var(--fg);letter-spacing:.06em;font-size:15px;text-transform:none}
+.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:var(--glow) var(--green);margin-right:6px}
+.view{position:relative;aspect-ratio:16/8;border-radius:18px;background:linear-gradient(#0b1626,#06090d);border:1px solid var(--line);overflow:hidden;box-shadow:inset 0 0 80px #000}
+.view::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 120%,#1b2f4a55,transparent 60%)}
+.view .hud{position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;font-size:12px;color:var(--cyan)}
+.view .ph{position:absolute;inset:0;display:grid;place-items:center;color:#2c3e57;font-size:13px;letter-spacing:.2em}
+.view .vig{position:absolute;inset:0;box-shadow:inset 0 0 0 10px #0000,inset 0 0 60px 10px #000a;border-radius:18px;pointer-events:none}
+.console{display:grid;grid-template-columns:1.1fr 1.5fr 1.1fr;gap:12px}
+@media(max-width:900px){.console{grid-template-columns:1fr}}
+.mod{background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:10px;align-content:start;box-shadow:0 8px 24px #0006}
+.mod h3{margin:0;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);display:flex;justify-content:space-between}
+.faders{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.fader{display:grid;gap:6px;justify-items:center;font-size:11px;color:var(--mut)}
+.fader .track{position:relative;width:34px;height:120px;border-radius:8px;background:#05080c;border:1px solid var(--line)}
+.fader .fill{position:absolute;left:4px;right:4px;bottom:4px;border-radius:5px;background:linear-gradient(var(--amber),#a8641a);box-shadow:var(--glow) #ffb23e66}
+.fader .cap{position:absolute;left:-4px;right:-4px;height:14px;border-radius:4px;background:#cfd8e3;box-shadow:0 2px 6px #000}
+.fader b{color:var(--fg);font-weight:500}
+.knobrow{display:flex;gap:14px;align-items:center}
+.knob{width:92px;height:92px;border-radius:50%;background:conic-gradient(from 220deg,var(--amber) 0 190deg,#1a2330 190deg 280deg,transparent 280deg);display:grid;place-items:center;position:relative;flex:none}
+.knob::after{content:"";position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2b3647,#0c1118);box-shadow:inset 0 2px 6px #fff1}
+.knob i{position:absolute;z-index:2;width:3px;height:30px;background:var(--fg);border-radius:2px;top:12px;left:calc(50% - 1.5px);transform-origin:50% 34px;transform:rotate(60deg)}
+.knob span{position:relative;z-index:3;font-size:13px;margin-top:34px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.b{border:1px solid var(--line);background:#0b1017;color:var(--mut);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer;position:relative;transition:.15s}
+.b:hover{color:var(--fg);border-color:#3a4b63}
+.b.on{color:#06121a;background:var(--cyan);border-color:var(--cyan);box-shadow:var(--glow) #52d6e688}
+.b.amber.on{background:var(--amber);border-color:var(--amber);box-shadow:var(--glow) #ffb23e88}
+.b.go{background:linear-gradient(#ffc467,#e7922a);color:#1b1004;border:0;font-weight:600;padding:10px 16px}
+.seg5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.seg5 .s{height:26px;border-radius:5px;background:#0b1017;border:1px solid var(--line);cursor:pointer}
+.seg5 .s.on{background:linear-gradient(var(--green),#2a9d6a);box-shadow:var(--glow) #5be3a066}
+.lab{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px}
+.disc{width:110px;height:110px;border-radius:50%;background:conic-gradient(var(--amber) 0 62%,#1a2330 62%);display:grid;place-items:center;flex:none}
+.disc div{width:88px;height:88px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:19px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.tab{padding:6px 12px;border-radius:8px;font-size:12px;color:var(--mut);cursor:pointer}
+.tab.on{background:#0b1017;color:var(--fg);border:1px solid var(--line)}
+.scope{height:96px;border-radius:8px;background:#04070a;border:1px solid var(--line);position:relative;overflow:hidden}
+.scope svg{position:absolute;inset:0;width:100%;height:100%}
+.row2{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.pill{font-size:11px;color:var(--mut)}
+.pane{display:none}.pane.on{display:grid;gap:10px}
+.sub{font-size:11px;color:var(--mut);letter-spacing:.12em;text-transform:uppercase}
+.cfg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:linear-gradient(var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.cfg .sub{margin-right:4px}.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#0b1017;border-radius:999px;padding:6px 6px 6px 12px;font-size:13px;color:var(--fg);cursor:pointer}
+.chip.on{border-color:var(--amber);box-shadow:var(--glow) #ffb23e55}.chip u{all:unset;cursor:pointer;color:var(--mut);padding:0 6px;border-radius:50%}.chip u:hover{color:var(--red)}
+.cfg input{background:#05080c;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 10px;font:inherit;min-width:0;width:170px}
+.cfg .hint{font-size:11px;color:var(--mut);margin-left:auto}
+</style>
+<div class="cockpit">
+  <div class="top"><b>Foco · cuarto con lluvia</b><span class="mono"><i class="led"></i>SISTEMAS EN LÍNEA &nbsp;·&nbsp; lluvia constante · sin sorpresas</span></div>
+  <div class="cfg" id="cfg"><span class="sub">Mis configs</span><span id="chips"></span><input id="cfgName" placeholder="Nombre de la config…" maxlength="32"><span class="b go" id="cfgSave">★ Guardar</span><span class="hint" id="cfgHint">Guarda mezcla, música, estilo y tiempos</span></div>
+  <div class="view"><div class="ph mono">VISTA · LA ESCENA ESTÁ AQUÍ</div><div class="hud mono"><span>♪ Estudio · lofi · energía 1/4</span><span>trabajo · quedan 18:42</span></div><div class="vig"></div></div>
+
+  <div class="console">
+    <section class="mod"><h3>Mezcla <span class="mono">3 canales</span></h3>
+      <div class="knobrow"><div class="knob"><i></i><span class="mono">50%</span></div><div><div class="sub">Volumen general</div><div class="pill">Más bajo que los sonidos del sistema</div></div></div>
+      <div class="faders">
+        <div class="fader"><div class="track"><div class="fill" style="height:62%"></div><div class="cap" style="bottom:56%"></div></div>Música<b class="mono">40%</b></div>
+        <div class="fader"><div class="track"><div class="fill" style="height:52%"></div><div class="cap" style="bottom:46%"></div></div>Lluvia<b class="mono">50%</b></div>
+        <div class="fader"><div class="track"><div class="fill" style="height:14%"></div><div class="cap" style="bottom:8%"></div></div>Ventana<b class="mono">10%</b></div>
+        <div class="fader"><div class="track"><div class="fill" style="height:38%"></div><div class="cap" style="bottom:32%"></div></div>Ruido<b class="mono">35%</b></div>
+      </div>
+      <div class="btns" data-g><span class="b on">Sin ruido</span><span class="b">Blanco</span><span class="b">Rosa</span><span class="b">Café</span></div>
+      <div class="btns"><span class="b amber">Binaural</span><span class="b">Pausar</span><span class="b">Lámpara</span></div>
+    </section>
+
+    <section class="mod"><h3>Música <span class="mono">estudio</span></h3>
+      <div class="btns" data-g><span class="b">Blues</span><span class="b">Piano clásico</span><span class="b on">Estudio</span></div>
+      <div class="sub">Estilo</div>
+      <div class="btns" data-g><span class="b on">Lofi</span><span class="b">Minimal techno</span><span class="b">Cumbia chill</span></div>
+      <div><div class="sub">Calma ↔ Energía</div><div class="seg5" data-g><span class="s"></span><span class="s on"></span><span class="s"></span><span class="s"></span><span class="s"></span></div><div class="lab"><span>calma</span><span>energía</span></div></div>
+      <div class="row2"><div class="sub">Kick</div><div class="btns" data-g><span class="b">Sin</span><span class="b">Suave</span><span class="b on">Normal</span><span class="b amber" style="margin-left:auto">↻ Otra</span></div></div>
+    </section>
+
+    <section class="mod"><h3>Tiempo <span class="mono">bloques</span></h3>
+      <div class="knobrow"><div class="disc"><div class="mono">18:42</div></div>
+        <div style="display:grid;gap:8px"><div class="pill">Trabajo</div><div class="btns" data-g><span class="b">15</span><span class="b on">25</span><span class="b">45</span></div><div class="pill">Descanso</div><div class="btns" data-g><span class="b on">5</span><span class="b">10</span><span class="b">15</span></div></div></div>
+      <div class="btns"><span class="b go">▶ Empezar bloque</span><span class="b amber on">🔔 Campanita</span></div>
+    </section>
+  </div>
+
+  <section class="mod"><div class="tabs" id="tabs"><span class="tab on" data-p="p1">Instrumentos</span><span class="tab" data-p="p2">Fourier</span><span class="tab" data-p="p3">Grabar</span><span class="tab" data-p="p4">Afuera</span></div>
+    <div class="pane on" id="p1"><div class="btns" data-g><span class="b on">Orquesta</span><span class="b">Cámara</span><span class="b">Sueño</span><span class="b">Espacio</span><span class="b">8 bits</span></div><div class="pill">Cada papel de la banda con su instrumento (bajo, acordes, melodía, batería…)</div></div>
+    <div class="pane" id="p2"><div class="scope"><svg viewBox="0 0 600 96" preserveAspectRatio="none"><polyline fill="none" stroke="#52d6e6" stroke-width="1.5" points="0,48 30,30 60,66 90,26 120,70 150,34 180,60 210,42 240,52 270,46 300,50 330,48 360,50 600,48"/><g stroke="#ffb23e" stroke-width="3"><line x1="400" y1="96" x2="400" y2="30"/><line x1="440" y1="96" x2="440" y2="58"/><line x1="480" y1="96" x2="480" y2="74"/></g></svg></div></div>
+    <div class="pane" id="p3"><div class="btns"><span class="b">1 min</span><span class="b on">1 hora</span><span class="b">2 horas</span><span class="b amber">● Grabar</span></div></div>
+    <div class="pane" id="p4"><div class="mono pill">03:12 llega un trueno lejano · sin sorpresas</div></div>
+  </section>
+  <div class="pill" style="text-align:center">Maqueta navegable a medias: los botones iluminados cambian, nada suena. La escena real va en el recuadro «VISTA».</div>
+</div>
+<script>
+document.querySelectorAll('[data-g]').forEach(g=>g.addEventListener('click',e=>{const t=e.target.closest('.b,.s');if(!t)return;if(t.classList.contains('amber')&&!g.classList.contains('x')&&t.textContent.includes('Otra'))return;g.querySelectorAll('.b,.s').forEach(x=>{if(!x.textContent.includes('Otra'))x.classList.remove('on')});t.classList.add('on')}));
+document.querySelectorAll('.b.amber').forEach(b=>b.addEventListener('click',()=>{if(!b.textContent.includes('Otra'))b.classList.toggle('on')}));
+document.getElementById('tabs').addEventListener('click',e=>{const t=e.target.closest('.tab');if(!t)return;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===t.dataset.p))});
+
+/* Mis configs: named snapshots of every control, kept in localStorage (the mock saves which buttons are lit). */
+const KEY="cabina-configs";let mem={};const store={get:()=>{try{return localStorage.getItem(KEY)}catch{return JSON.stringify(mem)}},set:(v)=>{try{localStorage.setItem(KEY,v)}catch{mem=JSON.parse(v)}}};const load=()=>JSON.parse(store.get()||"{}");
+const snap=()=>[...document.querySelectorAll("[data-g]")].map(g=>[...g.querySelectorAll(".b,.s")].map(x=>+x.classList.contains("on")));
+const apply=(v)=>[...document.querySelectorAll("[data-g]")].forEach((g,i)=>[...g.querySelectorAll(".b,.s")].forEach((x,j)=>x.classList.toggle("on",!!(v[i]&&v[i][j]))));
+let cur="";function draw(){const c=load(),box=document.getElementById("chips");box.innerHTML="";Object.keys(c).forEach(n=>{const d=document.createElement("span");d.className="chip"+(n===cur?" on":"");d.textContent=n;const x=document.createElement("u");x.textContent="✕";x.title="Borrar";x.onclick=e=>{e.stopPropagation();const k=load();delete k[n];store.set(JSON.stringify(k));draw()};d.append(x);d.onclick=()=>{apply(c[n]);cur=n;draw()};box.append(d)});if(!Object.keys(c).length)box.innerHTML='<span class="pill">aún ninguna</span>'}
+document.getElementById("cfgSave").onclick=()=>{const n=document.getElementById("cfgName").value.trim();if(!n){document.getElementById("cfgName").focus();return}const k=load();k[n]=snap();store.set(JSON.stringify(k));cur=n;document.getElementById("cfgName").value="";draw()};
+draw();
+</script>
