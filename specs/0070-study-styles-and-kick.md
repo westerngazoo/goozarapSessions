@@ -29,7 +29,7 @@ what is lofi is the table of knobs and the arrangement.
 - **Cumbia lanes:** kick on steps 0 and 8; shaker `E(8,16)` rotated by 1;
   bass root-fifth-root-pickup; keys off-beat.
 - **Soft kick:** the existing one-shot with its attack stretched to ≥ 8 ms,
-  the beater click filtered out and the gain scaled to ≤ 60 %; implemented
+  the gain scaled to ≤ 60 %; implemented
   as a parameter of the kick's synthesis, not a post-filter.
 - **Seam and staging** are the existing ones; no style may bypass them.
 

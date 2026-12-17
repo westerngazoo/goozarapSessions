@@ -82,15 +82,16 @@ const KICK_NORMAL: KickVoice = KickVoice {
     gain: 1.0,
 };
 
-/// Slow attack (≥ 8 ms), a gentler sweep, 60 % of the level.
+/// The normal kick's body and pitch drop (the round thump Akademos' loop is
+/// built on), with the fade-in taking the edge off and 60 % of the level. A
+/// lower sweep start was tried first and sounded like a dry «tock».
 const KICK_SOFT: KickVoice = KickVoice {
-    attack_secs: 0.012,
-    sweep_hz: 70.0,
+    attack_secs: 0.010,
+    sweep_hz: 150.0,
     gain: 0.6,
 };
 
-/// The rounded kick of the study loop's `Soft` level: a slower attack, no
-/// beater click, at most 60 % of [`render_hit`]'s kick peak. Deterministic.
+/// The rounded kick of the study loop's `Soft` level: a slower attack, at most 60 % of [`render_hit`]'s kick peak. Deterministic.
 pub(crate) fn render_soft_kick(sample_rate: u32) -> Vec<f32> {
     if sample_rate == 0 {
         return Vec::new();
