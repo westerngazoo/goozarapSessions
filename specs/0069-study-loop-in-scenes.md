@@ -57,7 +57,12 @@ the same.
 
 ## 4. Results
 
-Not yet run.
+Run 2026-12-16 (crate and build; the scene's Estudio mode is the next PR):
+
+1. `cargo test -p gooz-study-wasm`: length of 8 bars at 77 BPM exact, finite and under −3 dBFS, same seed → same loop and another differs, seam ≤ largest inner step for the three styles, six bad inputs give 0 and their code, a good call clears it.
+2. `build.sh` builds the module and passes its export check (`gs_loop`, `gs_error`, `gs_output`); the marker `"__GOOZ_STUDY_B64__"` is replaced only in scenes that contain it (none yet).
+
+Not yet run: steps 3 and 4 (browser, ear).
 
 ## 5. Open questions
 
