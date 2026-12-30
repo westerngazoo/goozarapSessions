@@ -85,8 +85,8 @@ function presetControls(presets, instruments) {
   const controls = [
     { id: "preset", kind: "choice", options: ["none", ...presets.map((p) => p.id)], optionLabels: { none: "Libre", ...labels }, def: "none", label: "Preset de melodía" },
     { id: "babySafe", kind: "toggle", def: false, label: "Modo bebé (sin ruido)" },
-    { id: "bpm", kind: "range", min: BPM_MIN, max: BPM_MAX, step: 1, def: 76, label: "Tempo (pulsos por minuto)" },
-    { id: "attackMs", kind: "range", min: MIN_ATTACK_MS, max: MAX_ATTACK_MS, step: 10, def: MIN_ATTACK_MS, label: "Ataque de las notas (ms)" },
+    { id: "bpm", kind: "range", min: BPM_MIN, max: BPM_MAX, step: 1, def: 76, label: "Tempo (bpm)" },
+    { id: "attackMs", kind: "range", min: MIN_ATTACK_MS, max: MAX_ATTACK_MS, step: 10, def: MIN_ATTACK_MS, label: "Ataque (ms)" },
   ];
   const names = { melodia: "Melodía", alberti: "Alberti", colchon: "Colchón", bajo: "Bajo", percusion: "Percusión" };
   for (const r of ROLES) {

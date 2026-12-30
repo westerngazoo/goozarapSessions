@@ -143,7 +143,12 @@ const MELODIES = [
 ];
 let melodyChoice = "auto";
 let volLevel = 0.5;
+let activePreset = null;   /* R-0071: a melody preset (cockpit/presets.js) takes over from the list above while one is chosen */
 function melodyAt(bar, pos, chorus) {
+  if (activePreset) {
+    const ph = activePreset.phrases[chorus % activePreset.phrases.length][bar].find((x) => x[0] === pos);
+    return ph ? [ph[1], ph[2]] : null;
+  }
   const m = melodyChoice === "auto" ? MELODIES[chorus % MELODIES.length] : MELODIES.find((x) => x.name === melodyChoice);
   if (!m) return null;
   const n = m.bars[bar].find((x) => x[0] === pos);
@@ -311,7 +316,7 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     timer: () => ({ phase, total: phaseTotal, left: remaining(clock()), blocks }),
     skip: (s) => { phaseStart -= s; },
     drops: () => drops.length,
-    melody: () => melodyChoice,
+    melody: () => (activePreset ? "preset:" + activePreset.id : melodyChoice),
     fade: () => startFade && startFade.gain.value,   /* R-0071: the last-stage fade, 0 -> 1 over >= 10 s */
     attack: () => noteAttack,
     study: () => ({ mode: musicMode, playing: !!studyCur, loaded: !!studyWasm, ...studyOpt, secs: studyCur && studyCur.src.buffer.duration }),
@@ -325,12 +330,17 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
 setTimeout(() => {
   const storage = { getItem: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem: (k, v) => localStorage.setItem(k, v) };
   const CAP = { sinfonia: "Blues", clasicas: "Piano clásico", estudio: "Estudio" };
-  mountCockpit({
+  /* Instruments per role, read from the engine's own library, so a preset can only name an instrument that exists. */
+  const instruments = Object.fromEntries(ROLES.map((r) => [r.id, { ids: [...r.options, "ninguno"], labels: Object.fromEntries([...r.options, "ninguno"].map((k) => [k, k === "ninguno" ? "Ninguno" : INSTRUMENTS[k].name])) }]));
+  const presets = MELODY_PRESETS.usablePresets(MELODY_PRESETS.PRESETS, Object.fromEntries(ROLES.map((r) => [r.id, instruments[r.id].ids])));
+  const { state } = mountCockpit({
     doc: document, storage, afterEl: document.querySelector(".frame"),
     config: {
       scene: "foco",
+      notice: SAFETY.NOT_THERAPY,
       hide: [".panel"],
       controls: [
+        ...MELODY_PRESETS.presetControls(presets, instruments).map((c) => (c.id.startsWith("inst_") ? { ...c, legacy: "#inst-" + c.id.slice(5) } : c)),   /* first: a restored config sets the preset before the values that override it */
         { id: "vol", kind: "range", min: 0, max: SAFETY.VOLUME_CEILING, def: 0.5, ceiling: SAFETY.VOLUME_CEILING, label: "Volumen general", fmt: "pct", legacy: "#focoVol" },   /* ceiling: a saved config never restores a louder master */
         { id: "music", kind: "range", min: 0, max: 1, def: 0.7, label: "Música", fmt: "pct", legacy: "#vMusic" },
         { id: "rain", kind: "range", min: 0, max: 1, def: 0.5, label: "Lluvia", fmt: "pct", legacy: "#vChaos" },
@@ -351,17 +361,22 @@ setTimeout(() => {
         { title: "Mezcla", items: [
           { type: "knob", control: "vol" },
           { type: "faders", controls: ["music", "rain", "window", "noiseLevel"] },
-          { type: "buttons", control: "noise" },
-          { type: "toggles", controls: ["binaural"] },
+          { type: "buttons", control: "noise", showWhen: { control: "babySafe", equals: false } },   /* noise is not offered in the baby mode */
+          { type: "toggles", controls: ["binaural", "babySafe"] },
           { type: "actions", actions: [{ label: "Pausar", target: "#pause", mirror: true }, { label: SCENE.sleep.label, target: "#pause + .ctl" }] },
         ] },
         { title: "Música", items: [
           { type: "buttons", control: "mode" },
-          { type: "buttons", control: "melody", title: "Melodía (blues)", showWhen: { control: "mode", equals: "sinfonia" } },
+          { type: "buttons", control: "preset", title: "Preset de melodía", showWhen: { control: "mode", equals: "sinfonia" } },
+          { type: "buttons", control: "melody", title: "Melodía (blues)", showWhen: [{ control: "mode", equals: "sinfonia" }, { control: "preset", equals: "none" }] },
           { type: "buttons", control: "style", title: "Estilo", showWhen: { control: "mode", equals: "estudio" } },
           { type: "steps", control: "energy", ends: ["calma", "energía"], showWhen: { control: "mode", equals: "estudio" } },
           { type: "buttons", control: "kick", title: "Kick", showWhen: { control: "mode", equals: "estudio" } },
           { type: "actions", actions: [{ label: "↻ Otra", target: "#focoOtra" }], showWhen: { control: "mode", equals: "estudio" } },
+          { type: "drawer", title: "Avanzado", items: [
+            { type: "selects", controls: MELODY_PRESETS.ROLES.filter((r) => instruments[r]).map((r) => "inst_" + r) },
+            { type: "faders", controls: ["attackMs", "bpm"] },
+          ] },
         ] },
         { title: "Tiempo", items: [
           { type: "buttons", control: "work", title: "Trabajo" },
@@ -375,5 +390,12 @@ setTimeout(() => {
         { label: "Afuera", section: "h-out" }, { label: "Lo que suena", section: "h-music" },
       ],
     },
+  });
+  /* Presets and the baby rule live in the pure module; the engine side effects (tempo, attack, which melody) are here. */
+  MELODY_PRESETS.wirePresets(state, presets);
+  state.subscribe((id, v) => {
+    if (id === "preset") activePreset = presets.find((p) => p.id === v) || null;
+    else if (id === "bpm") setTempo(v);
+    else if (id === "attackMs") setNoteAttackMs(v);
   });
 }, 0);
