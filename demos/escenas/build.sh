@@ -51,7 +51,7 @@ import base64, json, pathlib, re, sys
 page, scene, wasm, worklet, out, facets, study = sys.argv[1:]
 html = open(page, encoding="utf-8").read()
 code = open(scene, encoding="utf-8").read()
-for marker in ('"__GOOZ_WASM_B64__"', '"__GOOZ_WORKLET_SRC__"', "/*__SCENE__*/", "__SCENE_TITLE__"):
+for marker in ('"__GOOZ_WASM_B64__"', '"__GOOZ_WORKLET_SRC__"', "/*__SCENE__*/", "/*__COCKPIT__*/", "__SCENE_TITLE__"):
     if html.count(marker) != 1:
         sys.exit(f"marker {marker} must appear exactly once in {page}")
 facets_marker = '"__GOOZ_FACETS_B64__"'
@@ -72,6 +72,14 @@ name = re.search(r'^\s*name:\s*"([^"]+)"', code, re.M)
 if not name:
     sys.exit(f"{scene}: SCENE.name not found")
 html = html.replace("__SCENE_TITLE__", name.group(1))
+# R-0071: the cockpit's files, each wrapped so its CommonJS require/module work inside the page (the tests run them under node).
+cockpit = pathlib.Path(page).parent / "cockpit"
+parts = ["const COCKPIT = {};"]
+for f in ("schema", "state", "store", "view"):
+    src = (cockpit / f"{f}.js").read_text(encoding="utf-8")
+    parts.append(f'COCKPIT["./{f}.js"] = (() => {{ const module = {{ exports: {{}} }}; const require = (p) => COCKPIT[p]; {src}\nreturn module.exports; }})();')
+parts.append('const { mountCockpit } = COCKPIT["./view.js"];')
+html = html.replace("/*__COCKPIT__*/", "\n".join(parts))
 html = html.replace("/*__SCENE__*/", code)
 html = html.replace('"__GOOZ_WASM_B64__"', json.dumps(base64.b64encode(open(wasm, "rb").read()).decode()))
 html = html.replace('"__GOOZ_WORKLET_SRC__"', json.dumps(open(worklet, encoding="utf-8").read()))

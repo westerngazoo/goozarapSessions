@@ -155,6 +155,8 @@ Each phase is its own PR of 100–400 lines.
 
 Phase 2 (2026-12-17): `demos/escenas/cockpit/{schema,state,store}.js` and `core.test.js`, 15 tests passing under `node --test`: valid and invalid values of each kind, malformed declarations, notify-once, unsubscribe, a throwing subscriber, snapshot/restore round trip, restore of unknown ids, wrong types and non-objects, the volume ceiling, store save/load/remove, name limits and the 24-config cap, corrupt JSON, a newer version, a huge list, bad entries skipped, and a throwing storage. `build.sh` runs them. No UI change yet (phase 3). Still not run: the browser checks (§6.3-4) and the owner's verdict.
 
+Phase 3 (2026-12-17), the deck on the focus scene, checked silently in the browser (zero-gain destination, `?debug=1`): the deck mounts with three modules and five tabs and no page errors; each control drives its legacy element (mode → `#focoMus`, style, energy, volume); the Estudio-only controls show only in Estudio; save → chip → load restores mode, style and energy; a tampered store (markup in a name, an unknown mode, a master volume of 1) shows the name as text, rejects the bad values and clamps the volume to the 0.8 ceiling; at 375 px there is no horizontal overflow. Not checked: keyboard order by hand (native buttons and inputs, `aria-pressed`, labelled groups), screen-reader output, the owner's verdict. The old panel stays in the page, hidden, until phase 5.
+
 ## Changelog
 
 - 2026-12-17 — Draft.
