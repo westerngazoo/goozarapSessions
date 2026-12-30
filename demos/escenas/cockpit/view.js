@@ -207,8 +207,9 @@ function mountCockpit({ doc, storage, config, afterEl }) {
     bay.append(tabs, ...panes.map((p) => p.pane)); root.append(bay);
   }
 
-  /* ----- state → view and → legacy ----- */
+  /* ----- state → view and → legacy; and legacy → state, for a control the old element also changes (a bay tab) ----- */
   state.subscribe((id, v) => { writeLegacy(doc, byId[id], v); refresh(); });
+  for (const c of controls) if (c.legacy) for (const e of doc.querySelectorAll(c.legacy)) for (const t of ["input", "change"]) e.addEventListener(t, () => state.set(c.id, readLegacy(doc, c)));
   const refresh = () => updates.forEach((u) => u());
   refresh(); drawChips();
 

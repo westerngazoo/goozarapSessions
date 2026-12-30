@@ -75,10 +75,10 @@ html = html.replace("__SCENE_TITLE__", name.group(1))
 # R-0071: the cockpit's files, each wrapped so its CommonJS require/module work inside the page (the tests run them under node).
 cockpit = pathlib.Path(page).parent / "cockpit"
 parts = ["const COCKPIT = {};"]
-for f in ("schema", "state", "store", "view"):
+for f in ("schema", "state", "store", "refuge", "view"):
     src = (cockpit / f"{f}.js").read_text(encoding="utf-8")
     parts.append(f'COCKPIT["./{f}.js"] = (() => {{ const module = {{ exports: {{}} }}; const require = (p) => COCKPIT[p]; {src}\nreturn module.exports; }})();')
-parts.append('const { mountCockpit } = COCKPIT["./view.js"];')
+parts.append('const { mountCockpit } = COCKPIT["./view.js"]; const { refugeConfig } = COCKPIT["./refuge.js"]; const { browserStorage } = COCKPIT["./store.js"];')
 html = html.replace("/*__COCKPIT__*/", "\n".join(parts))
 html = html.replace("/*__SCENE__*/", code)
 html = html.replace('"__GOOZ_WASM_B64__"', json.dumps(base64.b64encode(open(wasm, "rb").read()).decode()))

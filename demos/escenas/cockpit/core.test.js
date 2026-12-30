@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { validate, CockpitError } = require("./schema.js");
 const { createState } = require("./state.js");
 const { createStore, MAX_CONFIGS, MAX_NAME } = require("./store.js");
+const { refugeConfig, PRESETS } = require("./refuge.js");
 
 const CONTROLS = [
   { id: "vol", kind: "range", min: 0, max: 1, def: 0.5, ceiling: 0.8 },
@@ -137,4 +138,29 @@ test("store: a storage that throws reads as empty and reports a failed save inst
   const s = createStore(boom, "foco");
   assert.deepEqual(s.list(), []);
   assert.equal(s.save("x", {}).ok, false);
+});
+
+const LABELS = { music: "Gramófono", chaos: "Caos", wall: "Muro" };
+
+test("refuge: the shared declaration builds a valid state, every module item names a declared control", () => {
+  const cfg = refugeConfig({ scene: "trinchera", labels: LABELS, extraActions: [{ label: "Saltar", target: "#warpBtn" }] });
+  const state = createState(cfg.controls), ids = new Set(cfg.controls.map((c) => c.id));
+  assert.equal(state.get("preset"), "orquesta");
+  const used = cfg.modules.flatMap((m) => m.items.flatMap((i) => (i.control ? [i.control] : i.controls || [])));
+  for (const id of used) assert.ok(ids.has(id), id);
+  assert.ok(cfg.controls.every((c) => c.legacy), "every control drives a legacy element");
+  assert.deepEqual(cfg.controls.find((c) => c.id === "preset").options, PRESETS);
+  assert.equal(cfg.modules.at(-1).items[0].actions.at(-1).target, "#warpBtn");
+});
+
+test("refuge: a saved config cannot restore a volume-like control above its ceiling, nor an unknown preset", () => {
+  const state = createState(refugeConfig({ scene: "cueva", labels: LABELS }).controls);
+  const r = state.restore({ music: 1, chaos: 1, noiseLevel: 1, preset: "<img onerror=x>", wall: 1 });
+  assert.equal(state.get("music"), 0.9); assert.equal(state.get("chaos"), 0.9); assert.equal(state.get("noiseLevel"), 0.6);
+  assert.equal(state.get("wall"), 1); assert.deepEqual(r.rejected, ["preset"]);
+});
+
+test("refuge: a missing scene or label is rejected", () => {
+  assert.throws(() => refugeConfig({ scene: "", labels: LABELS }), /scene/);
+  assert.throws(() => refugeConfig({ scene: "nave", labels: { music: "a" } }), /labels/);
 });

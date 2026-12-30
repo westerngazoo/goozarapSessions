@@ -39,4 +39,7 @@ function createStore(storage, scene) {
   };
 }
 
-if (typeof module !== "undefined") module.exports = { createStore, MAX_CONFIGS, MAX_NAME, VERSION };
+/* The page's storage: localStorage, but a blocked one (private mode, disabled cookies) reads as empty and a save reports failure. */
+const browserStorage = () => ({ getItem: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem: (k, v) => localStorage.setItem(k, v) });
+
+if (typeof module !== "undefined") module.exports = { browserStorage, createStore, MAX_CONFIGS, MAX_NAME, VERSION };
