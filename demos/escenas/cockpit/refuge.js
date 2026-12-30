@@ -12,9 +12,9 @@ const BAY = [
 ];
 
 /* Contract: `scene` is the slug (the store key is cockpit:<scene>:configs); `labels` is SCENE.labels (music, chaos, wall are the three faders' names);
-   `extraActions` are { label, target } buttons added to the "Escena" module (the scene's own button, e.g. the jump), `target` a CSS selector.
+   `sleepLabel` names the engine's sleep-mode button (SCENE.sleep.label); `extraActions` are { label, target } buttons added to the "Escena" module (the scene's own button, e.g. the jump), `target` a CSS selector.
    Volume-like ranges carry a `ceiling`: a saved config never restores a louder one (SPEC-0071 §4). Returns a `mountCockpit` config; throws on a missing argument. */
-function refugeConfig({ scene, labels, extraActions = [] }) {
+function refugeConfig({ scene, labels, sleepLabel = "Dormir", extraActions = [] }) {
   if (typeof scene !== "string" || !scene) throw new Error("refugeConfig: scene slug required");
   if (!labels || !labels.music || !labels.chaos || !labels.wall) throw new Error("refugeConfig: labels.music, chaos and wall required");
   return {
@@ -43,7 +43,7 @@ function refugeConfig({ scene, labels, extraActions = [] }) {
       { title: "Escena", items: [
         { type: "actions", actions: [
           { label: "Pausar", target: "#pause", mirror: true },
-          { label: "Dormir", target: "#pause + .ctl", mirror: true },
+          { label: sleepLabel, target: "#pause + .ctl", mirror: true },
           ...extraActions,
         ] },
       ] },

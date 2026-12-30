@@ -207,14 +207,20 @@ function mountCockpit({ doc, storage, config, afterEl }) {
     bay.append(tabs, ...panes.map((p) => p.pane)); root.append(bay);
   }
 
-  /* ----- state → view and → legacy; and legacy → state, for a control the old element also changes (a bay tab) ----- */
+  /* ----- state → view and → legacy ----- */
   state.subscribe((id, v) => { writeLegacy(doc, byId[id], v); refresh(); });
-  for (const c of controls) if (c.legacy) for (const e of doc.querySelectorAll(c.legacy)) for (const t of ["input", "change"]) e.addEventListener(t, () => state.set(c.id, readLegacy(doc, c)));
   const refresh = () => updates.forEach((u) => u());
   refresh(); drawChips();
 
   afterEl.insertAdjacentElement("afterend", root);
   doc.body.classList.add("ck-on");
+  /* legacy → state, for a control the old element also changes (a bay tab). Runs once the deck is in the page: the bay's sections are only findable then.
+     A radio group with none checked (the engine clears it after a custom instrument) leaves the state as it was. */
+  for (const c of controls) if (c.legacy) for (const e of doc.querySelectorAll(c.legacy)) for (const t of ["input", "change"]) e.addEventListener(t, () => {
+    const v = readLegacy(doc, c);
+    if (e.type === "radio" && ![...doc.querySelectorAll(c.legacy)].some((x) => x.checked)) return;
+    state.set(c.id, v);
+  });
   for (const sel of config.hide || []) doc.querySelectorAll(sel).forEach((n) => n.classList.add("ck-legacy"));
   return { state, store };
 }
