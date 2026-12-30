@@ -3,7 +3,7 @@
    store cannot get past them. Not a medical claim: these are design heuristics for gentle, predictable sound (see the research note). */
 
 const MIN_ATTACK_MS = 50;     /* soft attacks: heuristic 50-100 ms */
-const MAX_ATTACK_MS = 1000;
+const MAX_ATTACK_MS = 500; 
 const MIN_FADE_IN_S = 10;     /* slow fade-in on start: heuristic >= 10 s */
 const VOLUME_CEILING = 0.8;   /* highest master slider position; the engine squares it, so this is -4 dB on the slider's own curve */
 const SLEEP_TIMER_MINUTES = [30, 45];   /* the timer lengths the research suggests offering */
