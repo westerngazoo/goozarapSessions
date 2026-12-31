@@ -19,7 +19,7 @@ const SCENE = {
   calm: true,   /* engine: no record crackle, an even touch on the beat */
   melody: (bar, pos, chorus) => melodyAt(bar, pos, chorus),
   music: (until) => musicTick(until),   /* classical mode takes over from the blues */
-  volume: () => volLevel * volLevel,   /* overall level after the limiter, squared so the slider feels even */
+  volume: () => SAFETY.clampVolume(volLevel) ** 2,   /* overall level after the limiter, squared so the slider feels even; never above the ceiling (R-0071) */
   /* A small quiet room: short, soft reverb. */
   room: { rt: 0.5, seed: 61, early: [[6, -10], [10, -13], [15, -16]], lowpass: 5000, wet: 0.2 },
   field: { rt: 1.0, seed: 62 },
@@ -143,7 +143,12 @@ const MELODIES = [
 ];
 let melodyChoice = "auto";
 let volLevel = 0.5;
+let activePreset = null;   /* R-0071: a melody preset (cockpit/presets.js) takes over from the list above while one is chosen */
 function melodyAt(bar, pos, chorus) {
+  if (activePreset) {
+    const ph = activePreset.phrases[chorus % activePreset.phrases.length][bar].find((x) => x[0] === pos);
+    return ph ? [ph[1], ph[2]] : null;
+  }
   const m = melodyChoice === "auto" ? MELODIES[chorus % MELODIES.length] : MELODIES.find((x) => x.name === melodyChoice);
   if (!m) return null;
   const n = m.bars[bar].find((x) => x[0] === pos);
@@ -156,7 +161,7 @@ const remaining = (t) => Math.max(0, phaseStart + phaseTotal - t);
 function clockText(s) { const m = Math.floor(s / 60), r = Math.floor(s % 60); return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0"); }
 const blocksBox = document.createElement("section"); blocksBox.className = "box"; blocksBox.setAttribute("aria-labelledby", "h-foco");
 blocksBox.innerHTML = `<h2 id="h-foco">Bloques de tiempo</h2>
-  <div class="row"><label for="focoVol">Volumen general</label><input id="focoVol" type="range" min="0" max="1" step="0.01" value="${volLevel}"><output id="oFocoVol">${Math.round(volLevel * 100)}%</output></div>
+  <div class="row"><label for="focoVol">Volumen general</label><input id="focoVol" type="range" min="0" max="${SAFETY.VOLUME_CEILING}" step="0.01" value="${volLevel}"><output id="oFocoVol">${Math.round(volLevel * 100)}%</output></div>
   <div class="irow"><label for="focoWork">Trabajo</label><select id="focoWork"><option value="15">15 min</option><option value="25" selected>25 min</option><option value="45">45 min</option><option value="50">50 min</option></select></div>
   <div class="irow"><label for="focoRest">Descanso</label><select id="focoRest"><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></div>
   <div class="irow"><label for="focoMus">Música</label><select id="focoMus"><option value="sinfonia" selected>Sinfonía blues</option><option value="clasicas">Clásicas (piano)</option><option value="estudio">Estudio (loop)</option></select></div>
@@ -172,8 +177,8 @@ blocksBox.innerHTML = `<h2 id="h-foco">Bloques de tiempo</h2>
   <p class="note">Al terminar el trabajo empieza el descanso, y al terminar el descanso otro bloque de trabajo, hasta que lo detengas. El disco se vacía despacio; no hay alarmas.</p>`;
 $("pause").closest("section").insertAdjacentElement("afterend", blocksBox);
 $("focoVol").addEventListener("input", (e) => {
-  volLevel = +e.target.value; $("oFocoVol").textContent = Math.round(volLevel * 100) + "%";
-  if (userVol) userVol.gain.setTargetAtTime(volLevel * volLevel, ctx.currentTime, 0.05);
+  volLevel = SAFETY.clampVolume(+e.target.value); $("oFocoVol").textContent = Math.round(volLevel * 100) + "%";
+  if (userVol) userVol.gain.setTargetAtTime(SAFETY.clampVolume(volLevel) ** 2, ctx.currentTime, 0.05);
 });
 $("focoMus").addEventListener("change", (e) => { musicMode = e.target.value; run = null; $("focoStudy").hidden = musicMode !== "estudio"; });
 const studyChanged = (delay = 0) => { clearTimeout(studyTimer); studyTimer = setTimeout(() => { if (musicMode === "estudio") studySwap(); }, delay); };
@@ -311,7 +316,9 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     timer: () => ({ phase, total: phaseTotal, left: remaining(clock()), blocks }),
     skip: (s) => { phaseStart -= s; },
     drops: () => drops.length,
-    melody: () => melodyChoice,
+    melody: () => (activePreset ? "preset:" + activePreset.id : melodyChoice),
+    fade: () => startFade && startFade.gain.value,   /* R-0071: the last-stage fade, 0 -> 1 over >= 10 s */
+    attack: () => noteAttack,
     study: () => ({ mode: musicMode, playing: !!studyCur, loaded: !!studyWasm, ...studyOpt, secs: studyCur && studyCur.src.buffer.duration }),
     piece: () => run && { title: run.p.piece.title, next: run.next, of: run.p.notes.length, bar: run.bar },
     rms: () => { if (!an) { an = ctx.createAnalyser(); an.fftSize = 2048; master.connect(an); buf = new Float32Array(2048); } an.getFloatTimeDomainData(buf); let q = 0; for (const x of buf) q += x * x; return Math.sqrt(q / buf.length); },
@@ -323,13 +330,18 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
 setTimeout(() => {
   const storage = { getItem: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem: (k, v) => localStorage.setItem(k, v) };
   const CAP = { sinfonia: "Blues", clasicas: "Piano clásico", estudio: "Estudio" };
-  mountCockpit({
+  /* Instruments per role, read from the engine's own library, so a preset can only name an instrument that exists. */
+  const instruments = Object.fromEntries(ROLES.map((r) => [r.id, { ids: [...r.options, "ninguno"], labels: Object.fromEntries([...r.options, "ninguno"].map((k) => [k, k === "ninguno" ? "Ninguno" : INSTRUMENTS[k].name])) }]));
+  const presets = MELODY_PRESETS.usablePresets(MELODY_PRESETS.PRESETS, Object.fromEntries(ROLES.map((r) => [r.id, instruments[r.id].ids])));
+  const { state } = mountCockpit({
     doc: document, storage, afterEl: document.querySelector(".frame"),
     config: {
       scene: "foco",
+      notice: SAFETY.NOT_THERAPY,
       hide: [".panel"],
       controls: [
-        { id: "vol", kind: "range", min: 0, max: 1, def: 0.5, ceiling: 0.8, label: "Volumen general", fmt: "pct", legacy: "#focoVol" },   /* ceiling: a saved config never restores a louder master */
+        ...MELODY_PRESETS.presetControls(presets, instruments).map((c) => (c.id.startsWith("inst_") ? { ...c, legacy: "#inst-" + c.id.slice(5) } : c)),   /* first: a restored config sets the preset before the values that override it */
+        { id: "vol", kind: "range", min: 0, max: SAFETY.VOLUME_CEILING, def: 0.5, ceiling: SAFETY.VOLUME_CEILING, label: "Volumen general", fmt: "pct", legacy: "#focoVol" },   /* ceiling: a saved config never restores a louder master */
         { id: "music", kind: "range", min: 0, max: 1, def: 0.7, label: "Música", fmt: "pct", legacy: "#vMusic" },
         { id: "rain", kind: "range", min: 0, max: 1, def: 0.5, label: "Lluvia", fmt: "pct", legacy: "#vChaos" },
         { id: "window", kind: "range", min: 0, max: 1, def: 0.1, label: "Ventana", fmt: "pct", legacy: "#vWall" },
@@ -349,17 +361,22 @@ setTimeout(() => {
         { title: "Mezcla", items: [
           { type: "knob", control: "vol" },
           { type: "faders", controls: ["music", "rain", "window", "noiseLevel"] },
-          { type: "buttons", control: "noise" },
-          { type: "toggles", controls: ["binaural"] },
+          { type: "buttons", control: "noise", showWhen: { control: "babySafe", equals: false } },   /* noise is not offered in the baby mode */
+          { type: "toggles", controls: ["binaural", "babySafe"] },
           { type: "actions", actions: [{ label: "Pausar", target: "#pause", mirror: true }, { label: SCENE.sleep.label, target: "#pause + .ctl" }] },
         ] },
         { title: "Música", items: [
           { type: "buttons", control: "mode" },
-          { type: "buttons", control: "melody", title: "Melodía (blues)", showWhen: { control: "mode", equals: "sinfonia" } },
+          { type: "buttons", control: "preset", title: "Preset de melodía", showWhen: { control: "mode", equals: "sinfonia" } },
+          { type: "buttons", control: "melody", title: "Melodía (blues)", showWhen: [{ control: "mode", equals: "sinfonia" }, { control: "preset", equals: "none" }] },
           { type: "buttons", control: "style", title: "Estilo", showWhen: { control: "mode", equals: "estudio" } },
           { type: "steps", control: "energy", ends: ["calma", "energía"], showWhen: { control: "mode", equals: "estudio" } },
           { type: "buttons", control: "kick", title: "Kick", showWhen: { control: "mode", equals: "estudio" } },
           { type: "actions", actions: [{ label: "↻ Otra", target: "#focoOtra" }], showWhen: { control: "mode", equals: "estudio" } },
+          { type: "drawer", title: "Avanzado", items: [
+            { type: "selects", controls: MELODY_PRESETS.ROLES.filter((r) => instruments[r]).map((r) => "inst_" + r) },
+            { type: "faders", controls: ["attackMs", "bpm"] },
+          ] },
         ] },
         { title: "Tiempo", items: [
           { type: "buttons", control: "work", title: "Trabajo" },
@@ -373,5 +390,12 @@ setTimeout(() => {
         { label: "Afuera", section: "h-out" }, { label: "Lo que suena", section: "h-music" },
       ],
     },
+  });
+  /* Presets and the baby rule live in the pure module; the engine side effects (tempo, attack, which melody) are here. */
+  MELODY_PRESETS.wirePresets(state, presets);
+  state.subscribe((id, v) => {
+    if (id === "preset") activePreset = presets.find((p) => p.id === v) || null;
+    else if (id === "bpm") setTempo(v);
+    else if (id === "attackMs") setNoteAttackMs(v);
   });
 }, 0);

@@ -191,6 +191,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   $("lMusic").textContent = SCENE.labels.music; $("lChaos").textContent = SCENE.labels.chaos; $("lWall").textContent = SCENE.labels.wall;
   $("outNote").textContent = SCENE.labels.outsideNote;
   for (const [id, out, v] of [["vChaos", "oChaos", SCENE.defaults.chaos], ["vWall", "oWall", SCENE.defaults.wall]]) { $(id).value = v; $(out).textContent = Math.round(v * 100) + "%"; }
+  let startFade = null;
+  /* Safety (R-0071 / SPEC-0071 §3b): sound after a start or a resume always rises along a slow raised-cosine curve, never in a step. */
+  function fadeIn() {
+    const p = startFade.gain, t = ctx.currentTime;
+    p.cancelScheduledValues(t); p.setValueAtTime(0, t);
+    p.setValueCurveAtTime(SAFETY.fadeInCurve(128), t, SAFETY.fadeInSeconds(SAFETY.MIN_FADE_IN_S));
+  }
+  /* Calm scenes (SCENE.calm) never start a note faster than this (seconds); 0 leaves other scenes as they were. */
+  let noteAttack = SCENE.calm ? SAFETY.MIN_ATTACK_MS / 1000 : 0;
+  function setNoteAttackMs(ms) { if (SCENE.calm) noteAttack = SAFETY.clampAttackMs(ms) / 1000; }
+  /* Routes a note through a gain that rises 0 -> 1 over `noteAttack` from t, so the instrument's own (maybe faster) attack cannot click or startle. */
+  function attackGate(t, dest) {
+    if (noteAttack <= 0) return dest;
+    const g = gain(0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + noteAttack); g.connect(dest); return g;
+  }
   function buildGraph() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     noiseBuf = makeNoise(3);
@@ -198,7 +213,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
     limiter.threshold.value = -6; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.15;
     /* userVol: a listener's overall level after the limiter; a scene opts in with SCENE.volume() -> gain. */
     userVol = gain(SCENE.volume ? SCENE.volume() : 1);
-    master = gain(0); master.connect(limiter); limiter.connect(userVol); userVol.connect(ctx.destination);
+    master = gain(0); master.connect(limiter); limiter.connect(userVol);
+    /* startFade: the last stage before the speakers. It sits at 0 until fadeIn() raises it over at least SAFETY.MIN_FADE_IN_S (R-0071). */
+    startFade = gain(0); userVol.connect(startFade); startFade.connect(ctx.destination);
     master.gain.setTargetAtTime(MASTER, ctx.currentTime, 1.5);
 
     /* The refuge's own room (the scene's reverb). */
@@ -393,7 +410,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   const SCALE = [[1, 1, "1:1"], [7, 6, "7:6"], [4, 3, "4:3"], [7, 5, "7:5"], [3, 2, "3:2"], [7, 4, "7:4"]];
   const CHORD = [1, 5 / 4, 3 / 2, 7 / 4];
   const PROG = [[1, "I"], [1, "I"], [1, "I"], [1, "I"], [4 / 3, "IV"], [4 / 3, "IV"], [1, "I"], [1, "I"], [3 / 2, "V"], [4 / 3, "IV"], [1, "I"], [7 / 4, "7:4"]];
-  const ROOT = 110, BPM = 76, EIGHTH = 60 / BPM / 2;
+  const ROOT = 110;
+  let EIGHTH = 60 / 76 / 2;
+  /* A scene (or a melody preset) may change the tempo; the bar and note grid is counted in eighths, so it follows at once. */
+  function setTempo(bpm) { EIGHTH = 60 / Math.min(90, Math.max(40, bpm)) / 2; }
   let nextEighth = 0, eighthIndex = 0, melodyIdx = 7;
   const musicRand = rng(1756), hum = rng(4242); /* hum: humanisation (timing, velocity, vibrato) */
 
@@ -636,8 +656,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
         processorOptions: { module, kinds: PHYS.map((v) => v.kind) },
       });
       node.port.onmessage = (e) => { if (e.data.type === "error") console.warn("gooz-physical:", e.data.name, e.data.note || ""); };
-      PHYS.forEach((v, i) => { const g = gain(v.gain); node.connect(g, i); g.connect(roleBus(v.role, "hall")); });
-      phys = { node, lastEnd: PHYS.map(() => 0) };
+      const gains = PHYS.map((v, i) => { const g = gain(v.gain); node.connect(g, i); g.connect(roleBus(v.role, "hall")); return g; });
+      phys = { node, lastEnd: PHYS.map(() => 0), gains };
       $("physInfo").textContent = "Instrumentos físicos activos: el código Rust de gooz-physical, compilado a WebAssembly, corre en un AudioWorklet.";
     } catch (err) {
       phys = null;
@@ -645,9 +665,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
     }
   }
   /* One note on a physical voice; times in AudioContext seconds. Notes on a voice never overlap. */
-  function sendPhys(v, hz, start, duration, dynamics, glide) {
+  /* A note's first moments on a physical voice: duck that voice's output just before, then ramp it up over `noteAttack` (the model's own onset may be faster). */
+  function gatePhys(v, start) {
+    if (noteAttack <= 0 || !phys.gains) return;
+    const p = phys.gains[v].gain, t0 = Math.max(start, ctx.currentTime), base = PHYS[v].gain;
+    p.cancelScheduledValues(t0); p.setTargetAtTime(0, Math.max(ctx.currentTime, t0 - 0.012), 0.003);
+    p.setValueAtTime(0, t0); p.linearRampToValueAtTime(base, t0 + noteAttack);
+  }
+  function sendPhys(v, hz, start, duration, dynamics, glide, gated = true) {
     start = Math.max(start, phys.lastEnd[v]);
     if (duration <= 0.01) return;
+    if (gated) gatePhys(v, start);
     phys.node.port.postMessage({ voice: v, hz, start, duration, dynamics, glide });
     phys.lastEnd[v] = start + duration;
   }
@@ -660,7 +688,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
       /* A blue note: hold, then slide into the target in legato, the way a violinist bends. */
       const first = d * 0.35;
       sendPhys(v, f, t, first, dyn, 0);
-      sendPhys(v, f * (opts.bendTo / freq), t + first, d - first, dyn, 0.06); /* same octave shift as f */
+      sendPhys(v, f * (opts.bendTo / freq), t + first, d - first, dyn, 0.06, false); /* same octave shift as f */
     } else sendPhys(v, f, t, d, dyn, 0);
   }
   function play(role, freq, t, dur, opts = {}, id = roleInstrument(role)) {
@@ -671,7 +699,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
     }
     const inst = INSTRUMENTS[id], f = fit(freq, inst.range), level = ROLES.find((r) => r.id === role).level * inst.trim * (opts.vel || 1);
     const dest = roleBus(role, inst.chip ? (role === "melodia" ? "lead" : "dry") : "hall");
-    inst.play(f, t, dur, level, dest, { role, bendRatio: opts.bendTo ? opts.bendTo / freq : 0 });
+    inst.play(f, t, dur, level, attackGate(t, dest), { role, bendRatio: opts.bendTo ? opts.bendTo / freq : 0 });
   }
 
   /* Slow intensity macro, one cycle per 7 minutes: density and weight rise and fall so hours do not feel looped. */
@@ -811,7 +839,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
   async function enter() {
     if (running) return;
     if (!ctx) { buildGraph(); await initPhysical(); if (new URLSearchParams(location.search).get("debug") === "1") console.info("physical:", $("physInfo").textContent); }
-    await ctx.resume();
+    await ctx.resume(); fadeIn();
     nextEighth = ctx.currentTime + 0.2; SCENE.onEnter(ctx.currentTime);
     running = true; $("start").hidden = true; timer = setInterval(tick, 25); tick();
   }
@@ -822,7 +850,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outl
       running = false; clearInterval(timer); master.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
       await new Promise((r) => setTimeout(r, 150)); await ctx.suspend(); $("pause").textContent = "Seguir";
     } else {
-      await ctx.resume(); master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.05);
+      await ctx.resume(); fadeIn(); master.gain.setTargetAtTime(MASTER, ctx.currentTime, 0.05);
       running = true; timer = setInterval(tick, 25); $("pause").textContent = "Pausar";
     }
   });

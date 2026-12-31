@@ -51,6 +51,13 @@ const CSS = `
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.ck *{transition:none!important}}
 body.ck-on .ck-legacy{display:none!important}
+.ck-drawer{border:1px solid var(--line);border-radius:10px;background:#0b1017;padding:0 10px}
+.ck-drawer>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
+.ck-drawer>summary:focus-visible,.ck select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.ck-drawer[open]{padding-bottom:10px;display:grid;gap:10px}
+.ck-sel{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+.ck select{font:inherit;min-height:40px;background:#05080c;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.ck-notice{margin:0;font-size:12px;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
 `;
 
 const pct = (v) => Math.round(v * 100) + "%";
@@ -81,7 +88,8 @@ function writeLegacy(doc, c, v) {
 
 /* Mounts the deck right after `afterEl`.
    config = { scene, controls: [declaration + label/legacy/fmt/optionLabels], modules: [{ title, items }], bay: [{ label, section }] }
-   Items: { type: "knob"|"faders"|"buttons"|"steps"|"toggles"|"actions", control(s), showWhen?: { control, equals } }.
+   Items: { type: "knob"|"faders"|"buttons"|"steps"|"toggles"|"selects"|"drawer"|"actions", control(s), showWhen?: { control, equals } | [..] (all must hold) }.
+   A drawer item holds `items` (it nests). `config.notice` is a short text shown under the deck.
    Returns { state, store }. Contract: never throws on a missing legacy element or a missing bay section (it skips them). */
 function mountCockpit({ doc, storage, config, afterEl }) {
   const controls = config.controls.map((c) => ({ ...c, def: readLegacy(doc, c) }));
@@ -141,6 +149,25 @@ function mountCockpit({ doc, storage, config, afterEl }) {
       }
       return w;
     },
+    /* R-0071 phase 4: one labelled <select> per control (granular choices, e.g. an instrument per role). */
+    selects(item) {
+      const w = el("div", "ck-row");
+      for (const id of item.controls) {
+        const c = byId[id], l = el("label", "ck-sel", c.label), sel = el("select");
+        sel.setAttribute("aria-label", c.label);
+        for (const v of c.options) { const o = el("option", "", labelOf(c, v)); o.value = v; sel.append(o); }
+        sel.addEventListener("change", () => state.set(c.id, sel.value));
+        l.append(sel); w.append(l);
+        updates.push(() => { sel.value = state.get(c.id); });
+      }
+      return w;
+    },
+    /* A collapsed <details> holding more items (the «Avanzado» drawer). */
+    drawer(item) {
+      const d = el("details", "ck-drawer"); d.append(el("summary", "", item.title));
+      for (const child of item.items) d.append(build(child));
+      return d;
+    },
     actions(item) {
       const w = el("div", "ck-btns");
       for (const a of item.actions) {
@@ -181,16 +208,20 @@ function mountCockpit({ doc, storage, config, afterEl }) {
   root.append(cfg);
 
   /* ----- modules ----- */
+  /* One item -> its widget, shown only while every `showWhen` condition (one or a list) holds. */
+  function build(item) {
+    const node = widgets[item.type](item);
+    if (item.showWhen) { const conds = [].concat(item.showWhen); updates.push(() => { node.hidden = !conds.every((c) => state.get(c.control) === c.equals); }); }
+    return node;
+  }
   const deck = el("div", "ck-deck");
   for (const m of config.modules) {
     const sec = el("section", "ck-mod"); sec.setAttribute("aria-label", m.title); sec.append(el("h3", "", m.title));
-    for (const item of m.items) {
-      const node = widgets[item.type](item); sec.append(node);
-      if (item.showWhen) updates.push(() => { node.hidden = state.get(item.showWhen.control) !== item.showWhen.equals; });
-    }
+    for (const item of m.items) sec.append(build(item));
     deck.append(sec);
   }
   root.append(deck);
+  if (config.notice) { const n = el("p", "ck-notice", config.notice); n.setAttribute("role", "note"); root.append(n); }   /* text only */
 
   /* ----- the bay: the old sections, moved (not copied) into tabs, so their ids and handlers keep working ----- */
   const sections = config.bay.map((t) => ({ t, node: doc.querySelector(`section[aria-labelledby="${t.section}"]`) })).filter((x) => x.node);
