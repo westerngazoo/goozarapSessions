@@ -439,7 +439,7 @@ function drawTablet(g, t) {
 
 /* ---------- the jump button ---------- */
 const warpBtn = document.createElement("button");
-warpBtn.className = "ctl"; warpBtn.type = "button"; warpBtn.textContent = "Saltar al hiperespacio";
+warpBtn.id = "warpBtn"; warpBtn.className = "ctl"; warpBtn.type = "button"; warpBtn.textContent = "Saltar al hiperespacio";
 $("pause").insertAdjacentElement("afterend", warpBtn);
 warpBtn.addEventListener("click", async () => { if (!running) await enter(); startWarp(ctx.currentTime); });
 
@@ -462,3 +462,10 @@ if (DEBUG) {
     spawnAsteroid: (close) => spawnAsteroid(ctx.currentTime, close), spawnComet: () => { nextComet = 0; }, spawnPlanet: () => { nextPlanet = 0; }, setField: (on) => { field = on; },
   };
 }
+
+/* ---------- the cockpit deck (R-0071 / SPEC-0071): this scene's controls, declared as data (shared shape in cockpit/refuge.js) ----------
+   Each control names the old element it drives (`legacy`), so audio and drawing are unchanged. Runs after the engine has set its defaults. */
+setTimeout(() => mountCockpit({
+  doc: document, storage: browserStorage(), afterEl: document.querySelector(".frame"),
+  config: refugeConfig({ scene: SCENE.slug, labels: SCENE.labels, sleepLabel: SCENE.sleep.label, extraActions: [{ label: "Saltar al hiperespacio", target: "#warpBtn" }] }),
+}), 0);
