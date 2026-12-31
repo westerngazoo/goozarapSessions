@@ -503,3 +503,10 @@ function paintFlame(g, w, h, t, level, amber) {
 if (new URLSearchParams(location.search).get("debug") === "1") {
   window.__scene = { animals, visual, log, spawn: (k, o) => spawn(ctx.currentTime, k, o), storm: () => storm };
 }
+
+/* ---------- the cockpit deck (R-0071 / SPEC-0071): this scene's controls, declared as data (shared shape in cockpit/refuge.js) ----------
+   Each control names the old element it drives (`legacy`), so audio and drawing are unchanged. Runs after the engine has set its defaults. */
+setTimeout(() => mountCockpit({
+  doc: document, storage: browserStorage(), afterEl: document.querySelector(".frame"),
+  config: refugeConfig({ scene: SCENE.slug, labels: SCENE.labels, sleepLabel: SCENE.sleep.label }),
+}), 0);

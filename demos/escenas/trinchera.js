@@ -282,3 +282,10 @@ function paintLamp(g, w, h, t, level, amber) {
   g.quadraticCurveTo(cx - fw * 1.1 + sway, cy - fh * 0.4, cx + sway * 2, cy - fh); g.quadraticCurveTo(cx + fw * 1.1 + sway, cy - fh * 0.4, cx + fw, cy + fh * 0.3);
   g.closePath(); g.fill();
 }
+
+/* ---------- the cockpit deck (R-0071 / SPEC-0071): this scene's controls, declared as data (shared shape in cockpit/refuge.js) ----------
+   Each control names the old element it drives (`legacy`), so audio and drawing are unchanged. Runs after the engine has set its defaults. */
+setTimeout(() => mountCockpit({
+  doc: document, storage: browserStorage(), afterEl: document.querySelector(".frame"),
+  config: refugeConfig({ scene: SCENE.slug, labels: SCENE.labels, sleepLabel: SCENE.sleep.label }),
+}), 0);

@@ -322,7 +322,7 @@ function drawWorld(g, t) {
 
 /* ---------- the crossing button ---------- */
 const crossBtn = document.createElement("button");
-crossBtn.className = "ctl"; crossBtn.type = "button"; crossBtn.textContent = "Cruzar el agujero";
+crossBtn.id = "crossBtn"; crossBtn.className = "ctl"; crossBtn.type = "button"; crossBtn.textContent = "Cruzar el agujero";
 $("pause").insertAdjacentElement("afterend", crossBtn);
 crossBtn.addEventListener("click", async () => { if (!running) await enter(); startCrossing(ctx.currentTime); });
 
@@ -351,3 +351,10 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     skies: () => [skyA, skyB], kelvinRGB, trip: () => trip,
   };
 }
+
+/* ---------- the cockpit deck (R-0071 / SPEC-0071): this scene's controls, declared as data (shared shape in cockpit/refuge.js) ----------
+   Each control names the old element it drives (`legacy`), so audio and drawing are unchanged. Runs after the engine has set its defaults. */
+setTimeout(() => mountCockpit({
+  doc: document, storage: browserStorage(), afterEl: document.querySelector(".frame"),
+  config: refugeConfig({ scene: SCENE.slug, labels: SCENE.labels, sleepLabel: SCENE.sleep.label, extraActions: [{ label: "Cruzar el agujero", target: "#crossBtn" }] }),
+}), 0);
